@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>הדרך הביתה – 2000 שנות היסטוריה יהודית</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="data.js"></script>
+<style>
+:root{--bg1:#0c1a2e;--bg2:#13294a;--gold:#e8c46a;--gold2:#c9a04a;--ink:#f4efe3;--mut:#9fb0c8;
+--c0:#c0392b;--c1:#1f6fb2;--c2:#c79a1e;--c3:#2e8b57;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Heebo,Arial,sans-serif;color:var(--ink);background:radial-gradient(ellipse at top,#1d3a63 0%,var(--bg1) 70%) fixed;overflow-x:hidden}
+h1,h2,h3,.serif{font-family:"Frank Ruhl Libre",serif}
+button{font-family:inherit;cursor:pointer;border:0;border-radius:14px;font-size:1.1rem;padding:.7em 1.4em;background:var(--gold);color:#1a1405;font-weight:800;box-shadow:0 4px 0 var(--gold2)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 var(--gold2)}
+button.ghost{background:transparent;color:var(--gold);border:2px solid var(--gold);box-shadow:none}
+button:disabled{opacity:.4}
+.screen{display:none;min-height:100vh;padding:2vh 3vw;flex-direction:column;align-items:center}
+.screen.on{display:flex}
+.logo{font-family:"Frank Ruhl Libre",serif;font-weight:900;color:var(--gold);font-size:clamp(2rem,6vw,4.5rem);text-shadow:0 3px 18px rgba(232,196,106,.35);text-align:center}
+.sub{color:var(--mut);text-align:center;font-size:clamp(1rem,2vw,1.4rem)}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(232,196,106,.25);border-radius:20px;padding:1.4rem;backdrop-filter:blur(4px)}
+.row{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;justify-content:center}
+.set{display:grid;grid-template-columns:auto 1fr;gap:.9rem 1.2rem;align-items:center;font-size:1.15rem;max-width:760px;width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:.4rem}
+.seg span{padding:.45em .9em;border-radius:10px;border:2px solid rgba(232,196,106,.4);cursor:pointer;user-select:none}
+.seg span.sel{background:var(--gold);color:#1a1405;font-weight:800}
+.lobby{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:2rem;width:100%;max-width:1300px;margin-top:1rem}
+#qr{background:#fff;border-radius:16px;padding:12px;display:flex;justify-content:center}
+#qr img{width:100%;height:auto;image-rendering:pixelated}
+.code{font-size:3.4rem;font-weight:900;letter-spacing:.3rem;color:var(--gold);text-align:center;direction:ltr}
+.players{display:flex;flex-wrap:wrap;gap:.6rem;align-content:flex-start}
+.pl{background:rgba(255,255,255,.1);padding:.4em .9em;border-radius:30px;font-weight:600;font-size:1.2rem;animation:pop .35s}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.topbar{width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:1.1rem}
+.qwrap{flex:1;width:100%;max-width:1400px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh}
+.qtext{font-family:"Frank Ruhl Libre",serif;font-weight:700;font-size:clamp(1.6rem,3.6vw,3.2rem);text-align:center;line-height:1.3;max-width:1200px}
+.badge{display:inline-block;padding:.25em .8em;border-radius:20px;background:rgba(232,196,106,.15);color:var(--gold);font-weight:700}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;width:100%;max-width:1300px}
+.ans{border-radius:18px;padding:1.2rem 1.4rem;font-size:clamp(1.2rem,2.4vw,2.1rem);font-weight:700;display:flex;align-items:center;gap:1rem;min-height:12vh;transition:opacity .4s,transform .4s;color:#fff}
+.ans .sh{font-size:1.6em;opacity:.9}
+.a0{background:var(--c0)}.a1{background:var(--c1)}.a2{background:var(--c2)}.a3{background:var(--c3)}
+.ans.dim{opacity:.18}.ans.ok{outline:6px solid #fff;transform:scale(1.03)}
+.ans.gone{visibility:hidden}
+.ans .cnt{margin-inline-start:auto;font-size:.8em;background:rgba(0,0,0,.25);padding:.1em .6em;border-radius:10px}
+.timer{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.6rem;font-weight:900;border:6px solid var(--gold);color:var(--gold)}
+.timer.low{border-color:#e74c3c;color:#e74c3c;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+.src{color:var(--mut);font-size:1rem;text-align:center}
+.board{width:100%;max-width:900px;display:flex;flex-direction:column;gap:.6rem}
+.brow{display:flex;align-items:center;gap:1rem;background:rgba(255,255,255,.08);border-radius:14px;padding:.6rem 1.2rem;font-size:1.5rem;font-weight:700;animation:pop .4s both}
+.brow .rk{width:2.2rem;color:var(--gold)}.brow .sc{margin-inline-start:auto;direction:ltr}
+.brow .stk{font-size:1rem;color:var(--gold)}
+.big{font-size:clamp(2rem,5vw,4rem);font-weight:900;font-family:"Frank Ruhl Libre",serif;color:var(--gold);text-align:center}
+.order-list{display:flex;flex-direction:column;gap:.8rem;width:100%;max-width:1000px}
+.oi{background:rgba(255,255,255,.1);border-radius:14px;padding:1rem 1.4rem;font-size:1.8rem;font-weight:700;display:flex;gap:1rem}
+.oi b{color:var(--gold)}
+video#vid{width:min(96vw,160vh);max-height:86vh;border-radius:14px;background:#000}
+.narrator{position:fixed;left:2vw;bottom:2vh;width:120px;height:120px;z-index:5;pointer-events:none;opacity:.95}
+.narrator .mouth{transform-origin:60px 86px;transition:transform .08s}
+.compass{width:240px;height:240px}
+.compass .needle{transform-origin:120px 120px;transition:transform 3.2s cubic-bezier(.15,.7,.2,1)}
+.cert{background:#f6efdc;color:#2b2210;border:14px double #b08a36;border-radius:8px;padding:3rem 4rem;max-width:1000px;text-align:center;font-family:"Frank Ruhl Libre",serif}
+.cert h1{font-size:3.6rem;color:#7a5a12}.cert .nm{font-size:3rem;font-weight:900;margin:1rem 0;border-bottom:2px solid #b08a36;display:inline-block;padding:0 2rem}
+.hintbar{color:var(--gold);font-size:1.2rem}
+.small{font-size:.95rem;color:var(--mut)}
+.editor textarea,.editor input,.editor select,input.txt{font-family:inherit;font-size:1.1rem;padding:.5em;border-radius:10px;border:1px solid rgba(232,196,106,.5);background:rgba(0,0,0,.25);color:var(--ink);width:100%}
+/* player */
+.pbtns{display:grid;grid-template-columns:1fr 1fr;gap:3vw;width:100%;flex:1;max-height:70vh}
+.pbtns button{font-size:3rem;border-radius:18px;color:#fff;box-shadow:none;min-height:25vh}
+.pmsg{font-size:1.6rem;text-align:center;font-weight:700;margin:3vh 0}
+.pscore{color:var(--gold);font-size:1.3rem;font-weight:800}
+.ord-p{display:flex;flex-direction:column;gap:.6rem;width:100%}
+.ord-p div{background:rgba(255,255,255,.12);border-radius:12px;padding:.9rem;font-size:1.2rem;font-weight:700;display:flex;gap:.6rem;align-items:center}
+.ord-p div.picked{opacity:.35}
+.ord-p div b{color:var(--gold);min-width:1.6rem}
+.res-ok{color:#5fd38d}.res-no{color:#ff7a6b}
+@media(max-width:800px){.lobby{grid-template-columns:1fr}.answers{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ===================== HOST SCREENS ===================== -->
+<section id="s-settings" class="screen">
+  <div class="logo">הדרך הביתה</div>
+  <div class="sub" style="margin-bottom:2vh">מסע של אלפיים שנה – מחורבן הבית ועד מדינת ישראל</div>
+  <div class="card set" id="setbox"></div>
+  <div class="row" style="margin-top:2.5vh">
+    <button id="btn-open">פתיחת חדר משחק ▸</button>
+    <button class="ghost" id="btn-editor">עורך שאלות</button>
+  </div>
+  <div class="small" style="margin-top:1.5vh">המסך הזה הוא המסך הראשי. כדאי לחבר אותו למקרן או לטלוויזיה. השחקנים מצטרפים מהטלפון עם קוד QR.</div>
+</section>
+
+<section id="s-lobby" class="screen">
+  <div class="logo" style="font-size:3rem">הדרך הביתה</div>
+  <div class="lobby">
+    <div class="card">
+      <div id="qr"></div>
+      <div class="sub" style="margin-top:.8rem">סרקו, או היכנסו לכתובת ורשמו את הקוד:</div>
+      <div class="small" id="joinurl" style="text-align:center;direction:ltr;word-break:break-all"></div>
+      <div class="code" id="roomcode">-----</div>
+      <div class="small" id="netstat" style="text-align:center"></div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:1rem">
+      <h2 class="serif">השחקנים שהצטרפו: <span id="pcount">0</span></h2>
+      <div class="players" id="plist"></div>
+      <div style="margin-top:auto" class="row"><button id="btn-start" disabled>יוצאים לדרך ▸</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-game" class="screen">
+  <div class="topbar"><span id="g-progress"></span><span id="g-tag"></span><span id="g-answered"></span></div>
+  <div class="qwrap" id="g-main"></div>
+  <div class="row" id="g-ctrl" style="margin-bottom:1vh"></div>
+</section>
+
+<section id="s-editor" class="screen">
+  <div class="logo" style="font-size:2.6rem">עורך השאלות</div>
+  <div class="card editor" style="width:100%;max-width:900px;display:flex;flex-direction:column;gap:.7rem">
+    <label>שאלה<textarea id="e-q" rows="2"></textarea></label>
+    <div class="row" style="justify-content:stretch">
+      <input id="e-a0" class="txt" placeholder="תשובה נכונה"><input id="e-a1" class="txt" placeholder="תשובה שגויה 1">
+      <input id="e-a2" class="txt" placeholder="תשובה שגויה 2"><input id="e-a3" class="txt" placeholder="תשובה שגויה 3">
+    </div>
+    <div class="row"><label>רמה <select id="e-l"><option value="1">קלה</option><option value="2" selected>בינונית</option><option value="3">קשה</option><option value="4">קשה מאוד</option></select></label>
+    <input id="e-s" class="txt" style="flex:1" placeholder="מקור (רשות)"></div>
+    <div class="row"><button id="e-add">הוספת שאלה</button><button class="ghost" id="e-back">חזרה</button></div>
+    <hr style="border-color:rgba(232,196,106,.2)">
+    <h3>סרטון חדש</h3>
+    <input id="v-t" class="txt" placeholder="כותרת הסרטון"><input id="v-u" class="txt" placeholder="קישור לקובץ MP4 (לדוגמה videos/my.mp4)" style="direction:ltr">
+    <textarea id="v-q" rows="4" placeholder="שאלות על הסרטון, שורה לכל שאלה: שאלה | תשובה נכונה | שגויה | שגויה | שגויה"></textarea>
+    <div class="row"><button id="v-add">הוספת סרטון</button></div>
+    <h3>מה שהוספתי (<span id="e-count">0</span>)</h3>
+    <div id="e-list" class="small"></div>
+  </div>
+</section>
+
+<!-- ===================== PLAYER SCREENS ===================== -->
+<section id="p-join" class="screen" style="justify-content:center;gap:1.4rem">
+  <div class="logo" style="font-size:2.6rem">הדרך הביתה</div>
+  <input id="p-code" class="txt" inputmode="numeric" maxlength="5" placeholder="קוד החדר" style="font-size:2rem;text-align:center;max-width:320px;direction:ltr">
+  <input id="p-name" class="txt" maxlength="16" placeholder="השם שלך" style="font-size:1.6rem;text-align:center;max-width:320px">
+  <div id="p-teams" class="seg" style="justify-content:center"></div>
+  <button id="p-go" style="font-size:1.5rem">הצטרפות ▸</button>
+  <div id="p-err" class="res-no"></div>
+</section>
+<section id="p-play" class="screen" style="gap:1vh">
+  <div class="topbar"><span id="pp-name"></span><span class="pscore" id="pp-score">0</span></div>
+  <div id="pp-main" style="flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center"></div>
+</section>
+
+<svg class="narrator" id="narrator" viewBox="0 0 120 120" style="display:none">
+  <circle cx="60" cy="60" r="56" fill="#13294a" stroke="#e8c46a" stroke-width="4"/>
+  <path d="M22 52 Q60 8 98 52 L98 44 Q60 0 22 44Z" fill="#1a1405"/>
+  <ellipse cx="60" cy="64" rx="30" ry="34" fill="#e9c9a3"/>
+  <path d="M30 70 Q60 120 90 70 Q90 104 60 108 Q30 104 30 70Z" fill="#6b4a2b"/>
+  <circle cx="48" cy="58" r="4" fill="#222"/><circle cx="72" cy="58" r="4" fill="#222"/>
+  <ellipse class="mouth" id="mouth" cx="60" cy="86" rx="9" ry="3" fill="#5a1d1d"/>
+  <rect x="28" y="30" width="64" height="14" rx="5" fill="#111"/>
+</svg>
+
+<script>
+"use strict";
+const D=window.GAME_DATA;
+const $=s=>document.querySelector(s);
+const SHAPES=['▲','◆','●','■'];
+const LV={1:'קלה',2:'בינונית',3:'קשה',4:'קשה מאוד'};
+const BASE={1:600,2:800,3:1000,4:1000};
+const TEAMS=[{n:'שבט יהודה',c:'#c0392b'},{n:'שבט לוי',c:'#1f6fb2'},{n:'שבט בנימין',c:'#c79a1e'},{n:'שבט אפרים',c:'#2e8b57'}];
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(id).classList.add('on');}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const params=new URLSearchParams(location.hash.slice(1));
+const PREFIX='drkhb26-';
+
+/* ================================================================ HOST */
+const H={players:{},conns:{},seq:[],idx:-1,settings:null,phase:'lobby',cur:null,answers:{},hints:new Set(),bets:{},leaderUsed:new Set(),music:null,timerId:null,lastLeaderQ:-99};
+const SETTINGS=[
+ {k:'count',t:'מספר שאלות',o:[[20,'20'],[30,'30'],[40,'40'],[60,'60'],[999,'הכול']],d:40},
+ {k:'secs',t:'שניות לשאלה',o:[[15,'15'],[20,'20'],[25,'25'],[40,'40']],d:20},
+ {k:'diff',t:'רמת קושי',o:[['mix','מעורבת'],['easy','קלה יותר'],['hard','קשה יותר']],d:'mix'},
+ {k:'teams',t:'מצב משחק',o:[[0,'כל אחד לעצמו'],[2,'2 קבוצות'],[3,'3 קבוצות'],[4,'4 קבוצות']],d:0},
+ {k:'videos',t:'סרטונים',o:[[1,'כן'],[0,'לא']],d:1},
+ {k:'music',t:'מוזיקה',o:[[1,'כן'],[0,'לא']],d:1},
+ {k:'voice',t:'קריין שמקריא את השאלות',o:[[1,'כן'],[0,'לא']],d:0},
+];
+function buildSettings(){
+  const box=$('#setbox');box.innerHTML='';H.settings={};
+  SETTINGS.forEach(s=>{H.settings[s.k]=s.d;const lab=document.createElement('div');lab.textContent=s.t;const seg=document.createElement('div');seg.className='seg';
+    s.o.forEach(([v,t])=>{const sp=document.createElement('span');sp.textContent=t;if(v===s.d)sp.classList.add('sel');sp.onclick=()=>{seg.querySelectorAll('span').forEach(x=>x.classList.remove('sel'));sp.classList.add('sel');H.settings[s.k]=v;};seg.appendChild(sp);});
+    box.appendChild(lab);box.appendChild(seg);});
+}
+function customData(){try{return JSON.parse(localStorage.getItem('drkhb_custom')||'{"q":[],"v":[]}');}catch(e){return {q:[],v:[]};}}
+
+function buildSequence(){
+  const S=H.settings, cd=customData();
+  const allQ=D.questions.concat(cd.q.map((q,i)=>({...q,n:1000+i,sec:'שאלות שהוספתם'})));
+  const betN=new Set(D.bet), leadN=new Set(D.leader);
+  let pool=allQ.filter(q=>q.type!=='order'&&!betN.has(q.n)&&!leadN.has(q.n));
+  if(S.diff==='easy')pool=pool.filter(q=>q.lvl<=2).concat(shuffle(pool.filter(q=>q.lvl>2)).slice(0,8));
+  if(S.diff==='hard')pool=pool.filter(q=>q.lvl>=2);
+  const orders=shuffle(allQ.filter(q=>q.type==='order'));
+  const vids=S.videos?D.videos.concat(cd.v):[];
+  let total=Math.min(S.count,999);
+  const nVidQ=vids.length*3, nOrd=Math.min(orders.length,Math.max(1,Math.round(total/20))), nBet=2;
+  let nReg=Math.max(4,Math.min(pool.length,total-nVidQ-nOrd-nBet));
+  if(S.count===999)nReg=pool.length;
+  // keep chronological-ish flow: sort chosen by original number
+  let regs=shuffle(pool).slice(0,nReg).sort((a,b)=>a.n-b.n);
+  const stars=new Set(shuffle(regs.map(q=>q.n)).slice(0,Math.max(2,Math.round(nReg/12))));
+  const seq=regs.map(q=>({kind:'q',q,star:stars.has(q.n)}));
+  const insert=(frac,item)=>seq.splice(Math.min(seq.length,Math.round(seq.length*frac)),0,item);
+  orders.slice(0,nOrd).forEach((o,i)=>insert((i+1)/(nOrd+1),{kind:'order',q:o}));
+  // videos after matching section: place by keyword
+  vids.forEach((v,i)=>{
+    let pos=-1;
+    if(/בזל|ציוני/.test(v.title))pos=seq.findIndex(it=>it.q&&it.q.sec&&/הציונות המדינית/.test(it.q.sec));
+    if(/אושוויץ|שואה/.test(v.title))pos=seq.findIndex(it=>it.q&&it.q.sec&&/השואה/.test(it.q.sec));
+    const vq=shuffle(v.qs).slice(0,3);
+    const block=[{kind:'video',v}].concat(vq.map(q=>({kind:'q',q:{...q,sec:'שאלה על הסרטון',src:'מתוך הסרטון: '+v.title},vid:true})));
+    if(pos<0)pos=Math.round(seq.length*(i+1)/(vids.length+1));
+    seq.splice(pos,0,...block);
+  });
+  const betQs=D.bet.map(n=>allQ.find(q=>q.n===n)).filter(Boolean);
+  if(betQs[0])insert(0.5,{kind:'bet',q:betQs[0]});
+  if(betQs[1])seq.splice(Math.max(0,seq.length-2),0,{kind:'bet',q:betQs[1]});
+  H.seq=seq;H.leaderPool=shuffle(D.leader.map(n=>allQ.find(q=>q.n===n)).filter(Boolean));
+}
+
+/* ---------- networking ---------- */
+let peer=null;
+function openRoom(){
+  const code=String(10000+Math.floor(Math.random()*90000));
+  H.code=code;
+  $('#roomcode').textContent=code;
+  const url=location.origin+location.pathname+'#join='+code;
+  $('#joinurl').textContent=url;
+  const qr=qrcode(0,'M');qr.addData(url);qr.make();$('#qr').innerHTML=qr.createImgTag(8,8);
+  $('#netstat').textContent='מתחבר לשרת...';
+  peer=new Peer(PREFIX+code,{debug:1});
+  peer.on('open',()=>$('#netstat').textContent='✔ החדר פתוח');
+  peer.on('error',e=>{$('#netstat').textContent='שגיאת רשת: '+e.type;if(e.type==='unavailable-id'){peer.destroy();openRoom();}});
+  peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
+  peer.on('connection',c=>{c.on('data',d=>onPlayerMsg(c,d));c.on('close',()=>{const p=Object.values(H.players).find(p=>p.conn===c);if(p)p.online=false;renderLobby();});});
+  show('#s-lobby');
+}
+function send(p,msg){try{if(p.conn&&p.conn.open)p.conn.send(msg);}catch(e){}}
+function bcast(msg){Object.values(H.players).forEach(p=>send(p,msg));}
+function teamOf(p){return H.settings.teams?TEAMS[p.team]:null;}
+function onPlayerMsg(c,d){
+  if(d.t==='join'){
+    let name=(d.name||'').trim().slice(0,16)||'שחקן';
+    let p=Object.values(H.players).find(x=>x.name===name&&(!x.online||x.key===d.key));
+    if(!p){if(Object.values(H.players).some(x=>x.name===name))name=name+' '+(Object.keys(H.players).length+1);
+      const id='p'+Date.now()+Math.random().toString(36).slice(2,5);
+      let team=0;if(H.settings.teams){team=(d.team>=0&&d.team<H.settings.teams)?d.team:(Object.keys(H.players).length%H.settings.teams);}
+      p=H.players[id]={id,name,score:0,streak:0,team,key:d.key,correct:0};}
+    p.conn=c;p.online=true;
+    send(p,{t:'welcome',name:p.name,score:p.score,team:teamOf(p)});
+    renderLobby();syncPlayer(p);return;
+  }
+  const p=Object.values(H.players).find(x=>x.conn===c);if(!p)return;
+  if(d.t==='ans'&&H.phase==='answering'&&!(p.id in H.answers)){
+    if(H.cur.leaderOnly&&p.id!==H.cur.leaderId)return;
+    H.answers[p.id]={a:d.a,t:performance.now()-H.qStart};updateAnswered();
+    send(p,{t:'state',ph:'locked'});
+    const elig=H.cur.leaderOnly?1:onlineCount();
+    if(Object.keys(H.answers).length>=elig)endQuestion();
+  }
+  if(d.t==='hint'&&H.phase==='answering'&&!H.hintUsed){H.hints.add(p.id);updateAnswered();
+    if(H.hints.size>=onlineCount())applyHint();}
+  if(d.t==='bet'&&H.phase==='betting'){const v=Math.max(0,Math.min(Math.floor(+d.v||0),Math.max(0,p.score)));H.bets[p.id]=v;send(p,{t:'state',ph:'wait',msg:'ההימור נקלט: '+v});
+    $('#g-answered').textContent='הימרו: '+Object.keys(H.bets).length+'/'+onlineCount();}
+}
+function onlineCount(){return Object.values(H.players).filter(p=>p.online).length||1;}
+function syncPlayer(p){
+  if(H.phase==='answering'&&H.cur){const c=H.cur;if(c.leaderOnly&&p.id!==c.leaderId){send(p,{t:'state',ph:'wait',msg:'מבחן למוביל – רק '+H.players[c.leaderId].name+' עונה'});return;}
+    if(!(p.id in H.answers))send(p,{t:'state',ph:'q',type:c.type,n:c.opts?c.opts.length:4,items:c.items,removed:c.removed||[],hint:!H.hintUsed});}
+  else if(H.phase==='betting')send(p,{t:'state',ph:'bet',max:Math.max(0,p.score)});
+  else send(p,{t:'state',ph:'wait',msg:H.phase==='lobby'?'מחכים שהמשחק יתחיל...':'תסתכלו על המסך הגדול'});
+}
+function renderLobby(){
+  const ps=Object.values(H.players);$('#pcount').textContent=ps.length;
+  $('#plist').innerHTML=ps.map(p=>`<span class="pl" style="${teamOf(p)?'border:3px solid '+teamOf(p).c:''};${p.online?'':'opacity:.4'}">${esc(p.name)}</span>`).join('');
+  $('#btn-start').disabled=ps.length<1;
+}
+
+/* ---------- audio / narrator ---------- */
+const AUD={q:new Audio('audio/game-question-tension.mp3'),bet:new Audio('audio/game-bet-drama.mp3')};
+Object.values(AUD).forEach(a=>{a.loop=true;a.volume=.55;});
+function music(which){Object.entries(AUD).forEach(([k,a])=>{if(k===which&&H.settings.music){if(a.paused){a.currentTime=0;a.play().catch(()=>{});}}else{a.pause();}});}
+function sfx(f){try{const ctx=sfx.ctx||(sfx.ctx=new AudioContext());const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.setValueAtTime(.2,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.5);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.5);}catch(e){}}
+let mouthTimer=null;
+function narrate(text){
+  if(!H.settings.voice||!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='he-IL';u.rate=.95;
+  const v=speechSynthesis.getVoices().find(v=>/he|iw/i.test(v.lang));if(v)u.voice=v;
+  const n=$('#narrator');n.style.display='block';
+  u.onstart=()=>{clearInterval(mouthTimer);mouthTimer=setInterval(()=>$('#mouth').style.transform='scaleY('+(1+Math.random()*3)+')',110);};
+  u.onend=()=>{clearInterval(mouthTimer);$('#mouth').style.transform='scaleY(1)';};
+  speechSynthesis.speak(u);
+}
+
+/* ---------- game flow ---------- */
+function ctrl(btns){$('#g-ctrl').innerHTML='';btns.forEach(([t,f,cls])=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=f;$('#g-ctrl').appendChild(b);});}
+function main(html){$('#g-main').innerHTML=html;}
+function startGame(){buildSequence();H.idx=-1;show('#s-game');next();}
+function progress(){const qn=H.seq.slice(0,H.idx+1).filter(i=>i.kind!=='video').length;const tot=H.seq.filter(i=>i.kind!=='video').length;$('#g-progress').textContent=`שאלה ${qn} מתוך ${tot}`;}
+async function next(){
+  music(null);speechSynthesis&&speechSynthesis.cancel();$('#narrator').style.display='none';
+  // leader test check
+  const ranked=rankPlayers();
+  if(H.idx>=3&&ranked.length>=2&&ranked[0].score-ranked[1].score>=3000&&H.idx-H.lastLeaderQ>=6&&H.leaderPool.length&&H.seq[H.idx+1]&&H.seq[H.idx+1].kind!=='video'&&!H.seq[H.idx]?.vid){
+    H.lastLeaderQ=H.idx;return leaderIntro(ranked[0],ranked[1]);}
+  H.idx++;
+  if(H.idx>=H.seq.length)return finish();
+  progress();const it=H.seq[H.idx];
+  if(it.kind==='video')return showVideo(it.v);
+  if(it.kind==='bet')return betIntro(it.q);
+  if(it.star)return compassIntro(it);
+  showQuestion(it);
+}
+function compassIntro(it){
+  $('#g-tag').textContent='';
+  main(`<div class="big">מצפן המסע</div>
+  <svg class="compass" viewBox="0 0 240 240"><circle cx="120" cy="120" r="110" fill="#13294a" stroke="#e8c46a" stroke-width="6"/>
+  ${['צ','מז','ד','מע'].map((l,i)=>`<text x="${120+88*Math.sin(i*Math.PI/2)}" y="${128-88*Math.cos(i*Math.PI/2)}" fill="#e8c46a" font-size="22" text-anchor="middle" font-weight="800">${l}</text>`).join('')}
+  <g class="needle" id="needle"><path d="M120 30 L132 120 L120 210 L108 120Z" fill="#e8c46a"/><path d="M120 120 L132 120 L120 210 L108 120Z" fill="#8a6a22"/><circle cx="120" cy="120" r="9" fill="#fff"/></g></svg>
+  <div class="sub" id="cmsg">המצפן מסתובב...</div>`);
+  ctrl([]);sfx(440);
+  setTimeout(()=>{$('#needle').style.transform='rotate('+(1440+Math.random()*360|0)+'deg)';},50);
+  setTimeout(()=>{$('#cmsg').innerHTML='<span class="big">⭐ שאלת כוכב – ניקוד כפול! ⭐</span>';sfx(880);ctrl([['לשאלה ▸',()=>showQuestion(it)]]);},3500);
+}
+function showVideo(v){
+  $('#g-tag').innerHTML='<span class="badge">🎬 סרטון</span>';
+  main(`<div class="big">${esc(v.title)}</div><div class="sub">צפו היטב, אחרי הסרטון יגיעו שאלות עליו</div>`);
+  bcast({t:'state',ph:'wait',msg:'🎬 תסתכלו על המסך – סרטון!'});
+  ctrl([['הפעלת הסרטון ▸',()=>{
+    main(`<video id="vid" src="${esc(v.file)}" controls autoplay playsinline></video>`);
+    const el=$('#vid');el.onended=()=>next();el.play().catch(()=>{});
+    ctrl([['דילוג לשאלות ▸',()=>{el.pause();next();},'ghost']]);
+  }]]);
+}
+function betIntro(q){
+  $('#g-tag').innerHTML='<span class="badge">🎲 שאלת הימור</span>';music('bet');
+  main(`<div class="big">שאלת הימור!</div><div class="qtext" style="font-size:2rem">הנושא: ${esc(q.sec||'')}</div>
+  <div class="sub">כל אחד מהמר בטלפון על חלק מהנקודות שלו, ואפשר גם על הכול.<br>תשובה נכונה: מקבלים את סכום ההימור. טעות: מפסידים אותו.</div>`);
+  H.phase='betting';H.bets={};Object.values(H.players).forEach(syncPlayer);
+  $('#g-answered').textContent='הימרו: 0/'+onlineCount();
+  ctrl([['סגירת ההימורים ולשאלה ▸',()=>{showQuestion({kind:'q',q,bet:true});}]]);
+}
+function leaderIntro(lead,second){
+  const q=H.leaderPool.shift();const gap=lead.score-second.score;
+  $('#g-tag').innerHTML='<span class="badge">🏔️ מבחן למוביל</span>';music('bet');
+  main(`<div class="big">מבחן למוביל!</div><div class="qtext">${esc(lead.name)} מוביל/ה בפער של ${gap.toLocaleString()} נקודות</div>
+  <div class="sub">רק ${esc(lead.name)} עונה עכשיו.<br>תשובה נכונה: שום דבר לא יורד. טעות: מפסידים חצי מהפער (${Math.floor(gap/2).toLocaleString()}).</div>`);
+  bcast({t:'state',ph:'wait',msg:'מבחן למוביל – '+lead.name+' עונה'});
+  ctrl([['לשאלה ▸',()=>showQuestion({kind:'q',q,leader:true,leaderId:lead.id,gap})]]);
+}
+function showQuestion(it){
+  const q=it.q;H.answers={};H.hints=new Set();H.hintUsed=false;
+  const isOrder=q.type==='order';
+  let opts=null,items=null,correctOrder=null;
+  if(isOrder){correctOrder=q.items;items=shuffle(q.items);}
+  else{const idx=shuffle([0,1,2,3].slice(0,q.a.length));opts=idx.map(i=>q.a[i]);it.ci=idx.indexOf(q.c);}
+  H.cur={it,q,type:isOrder?'order':'mc',opts,items,correctOrder,removed:[],leaderOnly:!!it.leader,leaderId:it.leaderId,lvl:q.lvl||2};
+  const tag=it.leader?'🏔️ מבחן למוביל':it.bet?'🎲 שאלת הימור':it.star?'⭐ שאלת כוכב':it.vid?'🎬 שאלה על הסרטון':isOrder?'🧭 שאלת סידור':'';
+  $('#g-tag').innerHTML=`<span class="badge">${tag?tag+' · ':''}${q.sec?esc(q.sec)+' · ':''}${LV[q.lvl]||''}</span>`;
+  $('#g-answered').textContent='';
+  main(`<div class="qtext">${esc(q.q)}</div>`);
+  bcast({t:'state',ph:'wait',msg:'קראו את השאלה במסך...'});
+  narrate(q.q);
+  ctrl([[isOrder?'הצגת הפריטים ▸':'הצגת התשובות ▸',()=>revealAnswers()]]);
+}
+function revealAnswers(){
+  const c=H.cur,secs=c.type==='order'?Math.max(H.settings.secs,30):H.settings.secs;
+  let html=`<div class="qtext" style="font-size:clamp(1.3rem,2.8vw,2.4rem)">${esc(c.q.q)}</div><div class="row" style="width:100%;justify-content:space-between"><div class="timer" id="timer">${secs}</div><div class="hintbar" id="hintbar"></div></div>`;
+  if(c.type==='order')html+=`<div class="order-list">${c.items.map((x,i)=>`<div class="oi"><b>${i+1}</b>${esc(x)}</div>`).join('')}</div><div class="sub">סדרו בטלפון מהמוקדם למאוחר</div>`;
+  else html+=`<div class="answers">${c.opts.map((o,i)=>`<div class="ans a${i}" id="ans${i}"><span class="sh">${SHAPES[i]}</span>${esc(o)}<span class="cnt" id="cnt${i}"></span></div>`).join('')}</div>`;
+  main(html);
+  if(!c.it.bet&&!c.leaderOnly)music('q');else music('bet');
+  H.phase='answering';H.qStart=performance.now();H.qSecs=secs;
+  Object.values(H.players).forEach(syncPlayer);
+  updateAnswered();
+  let left=secs;clearInterval(H.timerId);
+  H.timerId=setInterval(()=>{left--;const t=$('#timer');if(!t)return clearInterval(H.timerId);t.textContent=left;if(left<=5)t.classList.add('low');if(left<=0)endQuestion();},1000);
+  ctrl([['סיום השאלה ◼',()=>endQuestion(),'ghost']]);
+}
+function updateAnswered(){
+  if(H.phase!=='answering')return;const elig=H.cur.leaderOnly?1:onlineCount();
+  $('#g-answered').textContent=`ענו: ${Object.keys(H.answers).length}/${elig}`;
+  const hb=$('#hintbar');if(hb&&H.cur.type==='mc'&&!H.cur.leaderOnly)hb.textContent=H.hintUsed?'💡 עזרת 50:50 הופעלה – חצי ניקוד':(H.hints.size?`💡 ביקשו עזרה: ${H.hints.size}/${elig} (רק אם כולם יבקשו)`:'');
+}
+function applyHint(){
+  const c=H.cur;if(c.type!=='mc')return;H.hintUsed=true;
+  const wrong=shuffle([0,1,2,3].filter(i=>i!==c.it.ci&&i<c.opts.length)).slice(0,2);c.removed=wrong;
+  wrong.forEach(i=>$('#ans'+i)&&$('#ans'+i).classList.add('gone'));sfx(660);
+  Object.values(H.players).forEach(p=>{if(!(p.id in H.answers))syncPlayer(p);});updateAnswered();
+}
+function rankPlayers(){return Object.values(H.players).sort((a,b)=>b.score-a.score);}
+function endQuestion(){
+  if(H.phase!=='answering')return;H.phase='reveal';clearInterval(H.timerId);music(null);
+  const c=H.cur,it=c.it,mult=(it.star?2:1)*(H.hintUsed?.5:1);
+  const counts=[0,0,0,0];const res={};
+  const lead=rankPlayers();
+  Object.values(H.players).forEach(p=>{
+    if(c.leaderOnly&&p.id!==c.leaderId)return;
+    const a=H.answers[p.id];let ok=false,gain=0;
+    if(a){
+      if(c.type==='mc'){counts[a.a]++;ok=a.a===it.ci;}
+      else ok=Array.isArray(a.a)&&a.a.map(i=>c.items[i]).join('|')===c.correctOrder.join('|');
+    }
+    if(c.leaderOnly){if(!ok)gain=-Math.floor(it.gap/2);}
+    else if(it.bet){const b=H.bets[p.id]||0;gain=ok?b:-b;}
+    else if(ok){const frac=Math.min(1,a.t/1000/H.qSecs);gain=Math.round(BASE[c.lvl]*(1-.5*frac)*mult);}
+    if(!c.leaderOnly&&!it.bet){if(ok){p.streak++;if(p.streak>=3)gain+=Math.min(500,(p.streak-2)*100);}else p.streak=0;}
+    if(ok)p.correct++;
+    p.score=Math.max(0,p.score+gain);res[p.id]={ok,gain};
+    send(p,{t:'state',ph:'result',ok,gain,score:p.score,streak:p.streak,answered:!!a});
+  });
+  Object.values(H.players).forEach(p=>{if(c.leaderOnly&&p.id!==c.leaderId)send(p,{t:'state',ph:'wait',msg:res[c.leaderId]&&res[c.leaderId].ok?'המוביל עמד במבחן!':'המוביל נכשל במבחן!'});});
+  const anyOk=Object.values(res).some(r=>r.ok);sfx(anyOk?880:220);
+  // reveal on screen
+  if(c.type==='mc'){c.opts.forEach((o,i)=>{const el=$('#ans'+i);if(!el)return;if(i===it.ci)el.classList.add('ok');else el.classList.add('dim');$('#cnt'+i).textContent=counts[i];});}
+  else{$('.order-list').innerHTML=c.correctOrder.map((x,i)=>`<div class="oi" style="animation:pop .4s ${i*.25}s both"><b>${i+1}</b>${esc(x)}</div>`).join('');}
+  const t=$('#timer');if(t){t.textContent='✔';t.classList.remove('low');}
+  let extra='';
+  if(c.leaderOnly){const r=res[c.leaderId];extra=`<div class="big">${r&&r.ok?'עמד/ה במבחן! 🏔️':'נכשל/ה... הפער קטן בחצי'}</div>`;}
+  if(c.q.src)extra+=`<div class="src">מקור: ${esc(c.q.src)}</div>`;
+  $('#g-main').insertAdjacentHTML('beforeend',extra);
+  ctrl([['טבלת הניקוד ▸',()=>scoreboard(res)]]);
+}
+function scoreboard(res){
+  $('#g-tag').textContent='';$('#g-answered').textContent='';
+  let html='<div class="big" style="font-size:2.6rem">טבלת המובילים</div>';
+  if(H.settings.teams){
+    const ts=TEAMS.slice(0,H.settings.teams).map((t,i)=>{const m=Object.values(H.players).filter(p=>p.team===i);return {...t,score:m.length?Math.round(m.reduce((s,p)=>s+p.score,0)/m.length):0,cnt:m.length};}).sort((a,b)=>b.score-a.score);
+    html+='<div class="board">'+ts.map((t,i)=>`<div class="brow" style="border-right:10px solid ${t.c};animation-delay:${i*.1}s"><span class="rk">${i+1}</span><span>${esc(t.n)} <small>(${t.cnt} שחקנים)</small></span><span class="sc">${t.score.toLocaleString()}</span></div>`).join('')+'</div><div class="small">ממוצע הניקוד של חברי כל קבוצה</div>';
+  }
+  const r=rankPlayers().slice(0,H.settings.teams?5:8);
+  html+='<div class="board" style="margin-top:1rem">'+r.map((p,i)=>`<div class="brow" style="animation-delay:${i*.08}s"><span class="rk">${i+1}</span>${esc(p.name)} ${p.streak>=3?`<span class="stk">🛤️ הדרך הביתה ×${p.streak}</span>`:''}${res&&res[p.id]&&res[p.id].gain?`<span class="small" style="direction:ltr">${res[p.id].gain>0?'+':''}${res[p.id].gain}</span>`:''}<span class="sc">${p.score.toLocaleString()}</span></div>`).join('')+'</div>';
+  main(html);
+  Object.values(H.players).forEach(p=>{const rank=rankPlayers().indexOf(p)+1;send(p,{t:'state',ph:'wait',msg:'המקום שלך: '+rank,score:p.score});});
+  ctrl([['השאלה הבאה ▸',()=>next()]]);
+}
+function finish(){
+  music(null);H.phase='end';$('#g-tag').textContent='';$('#g-progress').textContent='';
+  const r=rankPlayers();const w=r[0];
+  let teamWin='';
+  if(H.settings.teams){const ts=TEAMS.slice(0,H.settings.teams).map((t,i)=>{const m=r.filter(p=>p.team===i);return {...t,score:m.length?m.reduce((s,p)=>s+p.score,0)/m.length:0};}).sort((a,b)=>b.score-a.score);teamWin=`<div class="big" style="color:${ts[0].c}">הקבוצה המנצחת: ${esc(ts[0].n)}</div>`;}
+  main(`<div class="big">הגענו הביתה!</div>${teamWin}
+   <div class="row" style="align-items:flex-end;gap:2rem;margin-top:2rem">
+   ${[1,0,2].map(i=>r[i]?`<div style="text-align:center"><div style="font-size:1.8rem;font-weight:800">${esc(r[i].name)}</div><div style="background:${['#e8c46a','#c0c0c0','#cd7f32'][i]};color:#1a1405;width:180px;height:${[260,190,140][i]}px;border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:center;font-size:3rem;font-weight:900">${i+1}</div><div>${r[i].score.toLocaleString()}</div></div>`:'').join('')}</div>`);
+  r.forEach((p,i)=>send(p,{t:'state',ph:'end',rank:i+1,score:p.score}));
+  ctrl([['תעודת שומר הזיכרון 📜',()=>cert(w)],['משחק חדש',()=>location.reload(),'ghost']]);
+}
+function cert(w){
+  const d=new Date().toLocaleDateString('he-IL');
+  main(`<div class="cert"><div style="font-size:1.4rem">בס"ד</div><h1>תעודת שומר הזיכרון</h1><div style="font-size:1.6rem">מוענקת בזאת ל</div>
+  <div class="nm">${esc(w?w.name:'')}</div><div style="font-size:1.5rem;line-height:1.6">שעבר/ה בהצלחה את המסע "הדרך הביתה"<br>אלפיים שנות היסטוריה יהודית, מחורבן הבית ועד מדינת ישראל<br>וצבר/ה ${w?w.score.toLocaleString():0} נקודות ו-${w?w.correct:0} תשובות נכונות.</div>
+  <div style="margin-top:1.5rem;font-size:1.3rem">"זָכוֹר יְמוֹת עוֹלָם, בִּינוּ שְׁנוֹת דֹּר וָדֹר" (דברים לב, ז)</div><div style="margin-top:1rem">${d}</div></div>`);
+  ctrl([['הדפסה',()=>window.print(),'ghost'],['חזרה',()=>finish(),'ghost']]);
+}
+
+/* ---------- editor ---------- */
+function renderEditor(){const cd=customData();$('#e-count').textContent=cd.q.length+cd.v.length;
+  $('#e-list').innerHTML=cd.q.map((q,i)=>`<div>❓ ${esc(q.q)} <a href="#" data-dq="${i}" style="color:#ff7a6b">מחיקה</a></div>`).join('')+cd.v.map((v,i)=>`<div>🎬 ${esc(v.title)} (${v.qs.length} שאלות) <a href="#" data-dv="${i}" style="color:#ff7a6b">מחיקה</a></div>`).join('');
+  $('#e-list').querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();const cd=customData();if(a.dataset.dq)cd.q.splice(+a.dataset.dq,1);else cd.v.splice(+a.dataset.dv,1);localStorage.setItem('drkhb_custom',JSON.stringify(cd));renderEditor();});}
+function initEditor(){
+  $('#btn-editor').onclick=()=>{renderEditor();show('#s-editor');};$('#e-back').onclick=()=>show('#s-settings');
+  $('#e-add').onclick=()=>{const q=$('#e-q').value.trim(),a=[0,1,2,3].map(i=>$('#e-a'+i).value.trim());if(!q||a.some(x=>!x))return alert('צריך שאלה וארבע תשובות');
+    const cd=customData();cd.q.push({q,a,c:0,lvl:+$('#e-l').value,src:$('#e-s').value.trim()});localStorage.setItem('drkhb_custom',JSON.stringify(cd));['#e-q','#e-a0','#e-a1','#e-a2','#e-a3','#e-s'].forEach(s=>$(s).value='');renderEditor();};
+  $('#v-add').onclick=()=>{const title=$('#v-t').value.trim(),file=$('#v-u').value.trim();const qs=$('#v-q').value.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(x=>x.length===5&&x.every(Boolean)).map(x=>({q:x[0],a:x.slice(1),c:0,lvl:2}));
+    if(!title||!file||qs.length<1)return alert('צריך כותרת, קישור ולפחות שאלה אחת');const cd=customData();cd.v.push({title,file,qs});localStorage.setItem('drkhb_custom',JSON.stringify(cd));['#v-t','#v-u','#v-q'].forEach(s=>$(s).value='');renderEditor();};
+}
+
+/* ================================================================ PLAYER */
+const P={conn:null,peer:null,key:localStorage.getItem('drkhb_key')||Math.random().toString(36).slice(2),team:-1,ord:[]};
+localStorage.setItem('drkhb_key',P.key);
+function pmain(h){$('#pp-main').innerHTML=h;}
+function playerInit(code){
+  show('#p-join');if(code)$('#p-code').value=code;
+  $('#p-name').value=localStorage.getItem('drkhb_name')||'';
+  $('#p-go').onclick=()=>pjoin();
+}
+function pjoin(){
+  const code=$('#p-code').value.trim(),name=$('#p-name').value.trim();
+  if(code.length!==5||!name){$('#p-err').textContent='צריך קוד בן 5 ספרות ושם';return;}
+  localStorage.setItem('drkhb_name',name);$('#p-err').textContent='מתחבר...';$('#p-go').disabled=true;
+  if(P.peer)try{P.peer.destroy();}catch(e){}
+  P.peer=new Peer({debug:1});
+  P.peer.on('open',()=>{const c=P.peer.connect(PREFIX+code,{reliable:true});P.conn=c;
+    c.on('open',()=>c.send({t:'join',name,key:P.key,team:P.team}));
+    c.on('data',pmsg);
+    c.on('close',()=>{pmain('<div class="pmsg">החיבור נותק. מתחבר מחדש...</div>');setTimeout(pjoin,2000);});});
+  P.peer.on('error',e=>{$('#p-err').textContent=e.type==='peer-unavailable'?'לא נמצא חדר עם הקוד הזה':'שגיאת חיבור: '+e.type;$('#p-go').disabled=false;});
+}
+function pmsg(d){
+  if(d.t==='welcome'){show('#p-play');$('#pp-name').textContent=d.name+(d.team?' · '+d.team.n:'');if(d.team)$('#pp-name').style.color=d.team.c;$('#pp-score').textContent=d.score.toLocaleString();return;}
+  if(d.t!=='state')return;
+  if(typeof d.score==='number')$('#pp-score').textContent=d.score.toLocaleString();
+  if(navigator.vibrate&&(d.ph==='q'||d.ph==='bet'))navigator.vibrate(80);
+  if(d.ph==='wait')pmain(`<div class="pmsg">${esc(d.msg||'...')}</div>`);
+  if(d.ph==='locked')pmain('<div class="pmsg">✔ התשובה נקלטה<br><span class="small">מחכים לשאר...</span></div>');
+  if(d.ph==='q'){
+    if(d.type==='order'){P.ord=[];renderOrder(d.items);return;}
+    pmain(`<div class="pbtns">${[0,1,2,3].slice(0,d.n).map(i=>`<button class="a${i}" data-i="${i}" style="${d.removed.includes(i)?'visibility:hidden':''}">${SHAPES[i]}</button>`).join('')}</div>
+     ${d.hint?'<button class="ghost" id="hintb" style="margin-top:2vh;font-size:1rem">💡 בקשת 50:50 (רק אם כולם יבקשו, חצי ניקוד)</button>':''}`);
+    $('#pp-main').querySelectorAll('.pbtns button').forEach(b=>b.onclick=()=>P.conn.send({t:'ans',a:+b.dataset.i}));
+    const hb=$('#hintb');if(hb)hb.onclick=()=>{P.conn.send({t:'hint'});hb.disabled=true;hb.textContent='💡 ביקשת עזרה';};
+  }
+  if(d.ph==='bet'){pmain(`<div class="pmsg">🎲 כמה להמר?<br><span class="small">יש לך ${d.max.toLocaleString()} נקודות</span></div>
+     <input id="betv" class="txt" type="number" inputmode="numeric" min="0" max="${d.max}" value="${Math.floor(d.max/2)}" style="font-size:2rem;text-align:center;max-width:260px">
+     <div class="row" style="margin:1rem 0"><button class="ghost" data-f="0">0</button><button class="ghost" data-f=".25">רבע</button><button class="ghost" data-f=".5">חצי</button><button class="ghost" data-f="1">הכול!</button></div>
+     <button id="betgo" style="font-size:1.5rem">הימור ▸</button>`);
+    $('#pp-main').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>$('#betv').value=Math.floor(d.max*+b.dataset.f));
+    $('#betgo').onclick=()=>P.conn.send({t:'bet',v:+$('#betv').value});}
+  if(d.ph==='result'){pmain(`<div class="pmsg ${d.ok?'res-ok':'res-no'}" style="font-size:2.4rem">${d.ok?'✔ נכון!':(d.answered?'✘ לא נכון':'⏰ לא ענית')}</div>
+     <div class="pmsg" style="direction:ltr">${d.gain>0?'+':''}${d.gain.toLocaleString()}</div>${d.streak>=3?`<div class="pmsg">🛤️ הדרך הביתה: ${d.streak} ברצף!</div>`:''}`);if(navigator.vibrate)navigator.vibrate(d.ok?[60,40,60]:300);}
+  if(d.ph==='end')pmain(`<div class="pmsg" style="font-size:2.4rem">${d.rank===1?'🏆 ניצחת!':'סיימת במקום '+d.rank}</div><div class="pmsg">${d.score.toLocaleString()} נקודות</div>`);
+}
+function renderOrder(items){
+  pmain(`<div class="pmsg" style="margin:1vh 0">לחצו לפי הסדר – מהמוקדם ביותר</div><div class="ord-p">${items.map((x,i)=>{const pos=P.ord.indexOf(i);return `<div data-i="${i}" class="${pos>=0?'picked':''}"><b>${pos>=0?pos+1:''}</b>${esc(x)}</div>`;}).join('')}</div>
+   <div class="row" style="margin-top:2vh"><button class="ghost" id="ordreset">מחדש</button><button id="ordgo" ${P.ord.length===items.length?'':'disabled'}>שליחה ▸</button></div>`);
+  $('#pp-main').querySelectorAll('.ord-p div').forEach(el=>el.onclick=()=>{const i=+el.dataset.i;if(!P.ord.includes(i))P.ord.push(i);renderOrder(items);});
+  $('#ordreset').onclick=()=>{P.ord=[];renderOrder(items);};
+  $('#ordgo').onclick=()=>P.conn.send({t:'ans',a:P.ord.slice()});
+}
+
+/* ================================================================ BOOT */
+if(params.has('join')||params.has('play')){playerInit(params.get('join')||'');}
+else{
+  buildSettings();initEditor();show('#s-settings');
+  $('#btn-open').onclick=()=>{Object.values(AUD).forEach(a=>{a.play().then(()=>a.pause()).catch(()=>{});});if('speechSynthesis' in window)speechSynthesis.getVoices();openRoom();renderTeamsInfo();};
+  $('#btn-start').onclick=()=>startGame();
+}
+function renderTeamsInfo(){}
+</script>
+</body>
+</html>
