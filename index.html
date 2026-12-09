@@ -6,7 +6,7 @@
 <title>הדרך הביתה – 2000 שנות היסטוריה יהודית</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="data.js"></script>
 <style>
@@ -235,8 +235,23 @@ function buildSequence(){
   H.seq=seq;H.leaderPool=shuffle(D.leader.map(n=>allQ.find(q=>q.n===n)).filter(Boolean));
 }
 
+/* ---------- relay (MQTT over WebSocket, two public brokers in parallel) ---------- */
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+function Relay(subs,onMsg,onUp){
+  const seen=new Set(),cl=[];let up=0;
+  BROKERS.forEach(u=>{try{const c=mqtt.connect(u,{clientId:'drkhb_'+Math.random().toString(36).slice(2,12),clean:true,keepalive:30,reconnectPeriod:2000,connectTimeout:8000});
+    c.on('connect',()=>{c.subscribe(subs,{qos:1});up++;onUp&&onUp(up);});
+    c.on('close',()=>{});
+    c.on('message',(t,b)=>{let m;try{m=JSON.parse(b.toString());}catch(e){return;}if(!m||!m.i||seen.has(m.i))return;seen.add(m.i);if(seen.size>3000)seen.clear();onMsg(t,m);});
+    cl.push(c);}catch(e){}});
+  return {pub(t,obj,retain){obj.i=Math.random().toString(36).slice(2)+Date.now();const b=JSON.stringify(obj);cl.forEach(c=>{try{c.publish(t,b,{qos:1,retain:!!retain});}catch(e){}});},
+    end(){cl.forEach(c=>{try{c.end(true);}catch(e){}});},
+    connected(){return cl.some(c=>c.connected);}};
+}
+const TP='drkhb26/';
 /* ---------- networking ---------- */
-let peer=null;
+let relay=null;const CONNS={};
+function connFor(key){if(!CONNS[key])CONNS[key]={open:true,key,send:m=>relay&&relay.pub(TP+H.code+'/p/'+key,{d:m})};return CONNS[key];}
 function openRoom(){
   const code=String(10000+Math.floor(Math.random()*90000));
   H.code=code;
@@ -245,11 +260,11 @@ function openRoom(){
   $('#joinurl').textContent=url;
   const qr=qrcode(0,'M');qr.addData(url);qr.make();$('#qr').innerHTML=qr.createImgTag(8,8);
   $('#netstat').textContent='מתחבר לשרת...';
-  peer=new Peer(PREFIX+code,{debug:1});
-  peer.on('open',()=>$('#netstat').textContent='✔ החדר פתוח');
-  peer.on('error',e=>{$('#netstat').textContent='שגיאת רשת: '+e.type;if(e.type==='unavailable-id'){peer.destroy();openRoom();}});
-  peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
-  peer.on('connection',c=>{c.on('data',d=>onPlayerMsg(c,d));c.on('close',()=>{const p=Object.values(H.players).find(p=>p.conn===c);if(p)p.online=false;renderLobby();});});
+  if(relay)relay.end();
+  relay=Relay([TP+code+'/h'],(t,m)=>{if(!m.k)return;const c=connFor(m.k);
+      if(m.ping){c.send({t:'pong'});const p=Object.values(H.players).find(p=>p.conn===c);if(p&&!p.online){p.online=true;renderLobby();}return;}
+      if(m.d)onPlayerMsg(c,m.d);},
+    n=>{$('#netstat').textContent='✔ החדר פתוח';relay.pub(TP+code+'/alive',{c:code,at:Date.now()},true);});
   show('#s-lobby');
 }
 function send(p,msg){try{if(p.conn&&p.conn.open)p.conn.send(msg);}catch(e){}}
@@ -483,7 +498,7 @@ function initEditor(){
 }
 
 /* ================================================================ PLAYER */
-const P={conn:null,peer:null,key:localStorage.getItem('drkhb_key')||Math.random().toString(36).slice(2),team:-1,ord:[]};
+const P={conn:null,relay:null,key:localStorage.getItem('drkhb_key')||Math.random().toString(36).slice(2),team:-1,ord:[]};
 localStorage.setItem('drkhb_key',P.key);
 function pmain(h){$('#pp-main').innerHTML=h;}
 function playerInit(code){
@@ -495,13 +510,15 @@ function pjoin(){
   const code=$('#p-code').value.trim(),name=$('#p-name').value.trim();
   if(code.length!==5||!name){$('#p-err').textContent='צריך קוד בן 5 ספרות ושם';return;}
   localStorage.setItem('drkhb_name',name);$('#p-err').textContent='מתחבר...';$('#p-go').disabled=true;
-  if(P.peer)try{P.peer.destroy();}catch(e){}
-  P.peer=new Peer({debug:1});
-  P.peer.on('open',()=>{const c=P.peer.connect(PREFIX+code,{reliable:true});P.conn=c;
-    c.on('open',()=>c.send({t:'join',name,key:P.key,team:P.team}));
-    c.on('data',pmsg);
-    c.on('close',()=>{pmain('<div class="pmsg">החיבור נותק. מתחבר מחדש...</div>');setTimeout(pjoin,2000);});});
-  P.peer.on('error',e=>{$('#p-err').textContent=e.type==='peer-unavailable'?'לא נמצא חדר עם הקוד הזה':'שגיאת חיבור: '+e.type;$('#p-go').disabled=false;});
+  if(P.relay)P.relay.end();
+  let joined=false,found=false;P.code=code;
+  const sendJoin=()=>P.relay.pub(TP+code+'/h',{k:P.key,d:{t:'join',name,key:P.key,team:P.team}});
+  P.relay=Relay([TP+code+'/p/'+P.key,TP+code+'/alive'],(t,m)=>{
+      if(t.endsWith('/alive')){if(!found){found=true;sendJoin();}return;}
+      if(m.d){if(m.d.t==='pong')return;joined=true;pmsg(m.d);}},
+    n=>{if(joined){sendJoin();return;}if(n===1)setTimeout(()=>{if(!found&&!joined){sendJoin();setTimeout(()=>{if(!joined){$('#p-err').textContent='לא נמצא חדר עם הקוד הזה. בדקו את הקוד ונסו שוב.';$('#p-go').disabled=false;}},5000);}},3000);});
+  P.conn={open:true,send:m=>P.relay.pub(TP+code+'/h',{k:P.key,d:m})};
+  clearInterval(P.ping);P.ping=setInterval(()=>{if(P.relay)P.relay.pub(TP+code+'/h',{k:P.key,ping:1});},15000);
 }
 function pmsg(d){
   if(d.t==='welcome'){show('#p-play');$('#pp-name').textContent=d.name+(d.team?' · '+d.team.n:'');if(d.team)$('#pp-name').style.color=d.team.c;$('#pp-score').textContent=d.score.toLocaleString();return;}
