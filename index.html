@@ -236,10 +236,10 @@ function buildSequence(){
 }
 
 /* ---------- relay (MQTT over WebSocket, two public brokers in parallel) ---------- */
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const BROKERS=[{u:'wss://public.cloud.shiftr.io',o:{username:'public',password:'public'}},{u:'wss://broker.emqx.io:8084/mqtt',o:{}},{u:'wss://broker.hivemq.com:8884/mqtt',o:{}}];
 function Relay(subs,onMsg,onUp){
   const seen=new Set(),cl=[];let up=0;
-  BROKERS.forEach(u=>{try{const c=mqtt.connect(u,{clientId:'drkhb_'+Math.random().toString(36).slice(2,12),clean:true,keepalive:30,reconnectPeriod:2000,connectTimeout:8000});
+  BROKERS.forEach(B=>{try{const c=mqtt.connect(B.u,{...B.o,clientId:'drkhb_'+Math.random().toString(36).slice(2,12),clean:true,keepalive:30,reconnectPeriod:2000,connectTimeout:8000});
     c.on('connect',()=>{c.subscribe(subs,{qos:1});up++;onUp&&onUp(up);});
     c.on('close',()=>{});
     c.on('message',(t,b)=>{let m;try{m=JSON.parse(b.toString());}catch(e){return;}if(!m||!m.i||seen.has(m.i))return;seen.add(m.i);if(seen.size>3000)seen.clear();onMsg(t,m);});
@@ -248,7 +248,7 @@ function Relay(subs,onMsg,onUp){
     end(){cl.forEach(c=>{try{c.end(true);}catch(e){}});},
     connected(){return cl.some(c=>c.connected);}};
 }
-const TP='drkhb26/';
+const TP='drkhb27/';const APPV=4;
 /* ---------- networking ---------- */
 let relay=null;const CONNS={};
 function connFor(key){if(!CONNS[key])CONNS[key]={open:true,key,send:m=>relay&&relay.pub(TP+H.code+'/p/'+key,{d:m})};return CONNS[key];}
@@ -256,7 +256,7 @@ function openRoom(){
   const code=String(10000+Math.floor(Math.random()*90000));
   H.code=code;
   $('#roomcode').textContent=code;
-  const url=location.origin+location.pathname+'#join='+code;
+  const url=location.origin+location.pathname+'?v='+APPV+'#join='+code;
   $('#joinurl').textContent=url;
   const qr=qrcode(0,'M');qr.addData(url);qr.make();$('#qr').innerHTML=qr.createImgTag(8,8);
   $('#netstat').textContent='מתחבר לשרת...';
@@ -264,7 +264,7 @@ function openRoom(){
   relay=Relay([TP+code+'/h'],(t,m)=>{if(!m.k)return;const c=connFor(m.k);
       if(m.ping){c.send({t:'pong'});const p=Object.values(H.players).find(p=>p.conn===c);if(p&&!p.online){p.online=true;renderLobby();}return;}
       if(m.d)onPlayerMsg(c,m.d);},
-    n=>{$('#netstat').textContent='✔ החדר פתוח';relay.pub(TP+code+'/alive',{c:code,at:Date.now()},true);});
+    n=>{$('#netstat').textContent='✔ החדר פתוח · גרסה '+APPV;relay.pub(TP+code+'/alive',{c:code,at:Date.now()},true);});
   show('#s-lobby');
 }
 function send(p,msg){try{if(p.conn&&p.conn.open)p.conn.send(msg);}catch(e){}}
@@ -509,14 +509,14 @@ function playerInit(code){
 function pjoin(){
   const code=$('#p-code').value.trim(),name=$('#p-name').value.trim();
   if(code.length!==5||!name){$('#p-err').textContent='צריך קוד בן 5 ספרות ושם';return;}
-  localStorage.setItem('drkhb_name',name);$('#p-err').textContent='מתחבר...';$('#p-go').disabled=true;
+  localStorage.setItem('drkhb_name',name);$('#p-err').textContent='מתחבר... (גרסה '+APPV+')';$('#p-go').disabled=true;
   if(P.relay)P.relay.end();
   let joined=false,found=false;P.code=code;
   const sendJoin=()=>P.relay.pub(TP+code+'/h',{k:P.key,d:{t:'join',name,key:P.key,team:P.team}});
   P.relay=Relay([TP+code+'/p/'+P.key,TP+code+'/alive'],(t,m)=>{
       if(t.endsWith('/alive')){if(!found){found=true;sendJoin();}return;}
       if(m.d){if(m.d.t==='pong')return;joined=true;pmsg(m.d);}},
-    n=>{if(joined){sendJoin();return;}if(n===1)setTimeout(()=>{if(!found&&!joined){sendJoin();setTimeout(()=>{if(!joined){$('#p-err').textContent='לא נמצא חדר עם הקוד הזה. בדקו את הקוד ונסו שוב.';$('#p-go').disabled=false;}},5000);}},3000);});
+    n=>{if(joined){sendJoin();return;}if(n===1)setTimeout(()=>{if(!found&&!joined){sendJoin();setTimeout(()=>{if(!joined){$('#p-err').textContent='לא נמצא חדר עם הקוד הזה. בדקו את הקוד ונסו שוב. (גרסה '+APPV+', שרתים: '+n+')';$('#p-go').disabled=false;}},5000);}},3000);});
   P.conn={open:true,send:m=>P.relay.pub(TP+code+'/h',{k:P.key,d:m})};
   clearInterval(P.ping);P.ping=setInterval(()=>{if(P.relay)P.relay.pub(TP+code+'/h',{k:P.key,ping:1});},15000);
 }
