@@ -9,6 +9,7 @@
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="data.js"></script>
+<script src="bets.js?v=9"></script>
 <style>
 :root{--bg1:#0c1a2e;--bg2:#13294a;--gold:#e8c46a;--gold2:#c9a04a;--ink:#f4efe3;--mut:#9fb0c8;
 --c0:#c0392b;--c1:#1f6fb2;--c2:#c79a1e;--c3:#2e8b57;}
@@ -55,6 +56,11 @@ button:disabled{opacity:.4}
 .board{width:100%;max-width:900px;display:flex;flex-direction:column;gap:.6rem}
 .brow{display:flex;align-items:center;gap:1rem;background:rgba(255,255,255,.08);border-radius:14px;padding:.6rem 1.2rem;font-size:1.5rem;font-weight:700;animation:pop .4s both}
 .brow .rk{width:2.2rem;color:var(--gold)}.brow .sc{margin-inline-start:auto;direction:ltr}
+.aboard{position:relative;width:100%;max-width:900px}
+.aboard .brow{position:absolute;right:0;left:0;transition:top .6s cubic-bezier(.3,1.3,.5,1),background .3s;animation:none}
+.aboard .brow.hot{background:rgba(232,196,106,.28)}
+.brow .gn{font-size:1.2rem;color:#7be08a;direction:ltr;opacity:0;transition:opacity .3s;min-width:4.5rem;text-align:left}
+.brow .gn.neg{color:#ff7a6b}.brow .gn.on{opacity:1}
 .brow .stk{font-size:1rem;color:var(--gold)}
 .big{font-size:clamp(2rem,5vw,4rem);font-weight:900;font-family:"Frank Ruhl Libre",serif;color:var(--gold);text-align:center}
 .order-list{display:flex;flex-direction:column;gap:.8rem;width:100%;max-width:1000px}
@@ -244,7 +250,8 @@ function buildSequence(){
   const orders=shuffle(allQ.filter(q=>q.type==='order'));
   const vids=chosenVideos();
   let total=Math.min(S.count,999);
-  const nVidQ=vids.length*3, nOrd=Math.min(orders.length,Math.max(1,Math.round(total/20))), nBet=2;
+  const nVidQ=vids.length*3, nOrd=Math.min(orders.length,Math.max(1,Math.round(total/20)));
+  const nBet=S.count===999?2:total<=25?1:total>=60?3:2;
   let nReg=Math.max(4,Math.min(pool.length,total-nVidQ-nOrd-nBet));
   if(S.count===999)nReg=pool.length;
   // keep chronological-ish flow: sort chosen by original number
@@ -259,9 +266,6 @@ function buildSequence(){
   const seq=regs.map(q=>({kind:'q',q,star:stars.has(q.n)}));
   const insert=(frac,item)=>seq.splice(Math.min(seq.length,Math.round(seq.length*frac)),0,item);
   orders.slice(0,nOrd).forEach((o,i)=>insert((i+1)/(nOrd+1),{kind:'order',q:o}));
-  const betQs=D.bet.map(n=>allQ.find(q=>q.n===n)).filter(Boolean);
-  if(betQs[0])insert(0.5,{kind:'bet',q:betQs[0]});
-  if(betQs[1])seq.splice(Math.max(0,seq.length-2),0,{kind:'bet',q:betQs[1]});
   // videos at spread positions
   vids.forEach((v,i)=>{
     let pos=-1;
@@ -270,7 +274,21 @@ function buildSequence(){
     if(pos<0)pos=Math.max(2,Math.round(seq.length*(i+1)/(vids.length+1)));
     seq.splice(pos,0,...block);
   });
-  H.seq=seq;H.leaderPool=shuffle(D.leader.map(n=>allQ.find(q=>q.n===n)).filter(Boolean));
+  // bet questions: very hard, placed at fixed question numbers (40 → 31 and 39)
+  const betQs=shuffle((window.HARD_BETS||[]).concat((D.bet||[]).map(n=>allQ.find(q=>q.n===n)).filter(q=>q&&q.lvl>=4)));
+  const isQ=it=>it.kind!=='video';
+  const N=seq.filter(isQ).length+Math.min(nBet,betQs.length);
+  const targets=nBet===1?[N-1]:nBet===3?[Math.round(N*31/60),Math.round(N*46/60),N-1]:[Math.round(N*31/40),N-1];
+  targets.slice(0,betQs.length).forEach((p,bi)=>{
+    for(let guard=0;guard<20;guard++){
+      let k=0,at=seq.length;for(let j=0;j<seq.length;j++){if(isQ(seq[j])){k++;if(k===p){at=j;break;}}}
+      const cur=seq[at];
+      if(cur&&cur.vid){ // inside a video block – move that block a bit earlier
+        let st=at;while(st>0&&seq[st].kind!=='video')st--;const blk=seq.splice(st,4);seq.splice(Math.max(1,st-3),0,...blk);continue;}
+      seq.splice(at,0,{kind:'bet',q:betQs[bi]});break;
+    }
+  });
+  H.seq=seq;H.leaderPool=shuffle(D.leader.map(n=>allQ.find(q=>q.n===n)).filter(q=>q&&q.lvl>=3&&!betQs.includes(q)));
 }
 
 /* ---------- relay (MQTT over WebSocket, two public brokers in parallel) ---------- */
@@ -286,7 +304,7 @@ function Relay(subs,onMsg,onUp){
     end(){cl.forEach(c=>{try{c.end(true);}catch(e){}});},
     connected(){return cl.some(c=>c.connected);}};
 }
-const TP='drkhb27/';const APPV=8;
+const TP='drkhb27/';const APPV=9;
 /* ---------- networking ---------- */
 let relay=null;const CONNS={};
 function connFor(key){if(!CONNS[key])CONNS[key]={open:true,key,send:m=>relay&&relay.pub(TP+H.code+'/p/'+key,{d:m})};return CONNS[key];}
@@ -415,7 +433,7 @@ function resumeGame(){
 function togglePause(){AUTO.paused?resumeGame():pauseGame();}
 document.addEventListener('keydown',e=>{if(!$('#s-game').classList.contains('on'))return;
   if(e.code==='Space'||e.key==='p'||e.key==='פ'){if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;e.preventDefault();togglePause();}});
-function readMs(t){return Math.max(4000,Math.min(10000,2500+String(t||'').length*75))+(H.settings.voice?1500:0);}
+function readMs(t){return 9000;}
 
 /* ---------- game flow ---------- */
 function ctrl(btns){autoCancel();$('#g-ctrl').innerHTML='';btns.forEach(([t,f,cls])=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=f;$('#g-ctrl').appendChild(b);});}
@@ -580,12 +598,28 @@ function scoreboard(res){
     const ts=TEAMS.slice(0,H.settings.teams).map((t,i)=>{const m=Object.values(H.players).filter(p=>p.team===i);return {...t,score:m.length?Math.round(m.reduce((s,p)=>s+p.score,0)/m.length):0,cnt:m.length};}).sort((a,b)=>b.score-a.score);
     html+='<div class="board">'+ts.map((t,i)=>`<div class="brow" style="border-right:10px solid ${t.c};animation-delay:${i*.1}s"><span class="rk">${i+1}</span><span>${esc(t.n)} <small>(${t.cnt} שחקנים)</small></span><span class="sc">${t.score.toLocaleString()}</span></div>`).join('')+'</div><div class="small">ממוצע הניקוד של חברי כל קבוצה</div>';
   }
-  const r=rankPlayers().slice(0,H.settings.teams?5:8);
-  html+='<div class="board" style="margin-top:1rem">'+r.map((p,i)=>`<div class="brow" style="animation-delay:${i*.08}s"><span class="rk">${i+1}</span>${esc(p.name)} ${p.streak>=3?`<span class="stk">🛤️ הדרך הביתה ×${p.streak}</span>`:''}${res&&res[p.id]&&res[p.id].gain?`<span class="small" style="direction:ltr">${res[p.id].gain>0?'+':''}${res[p.id].gain}</span>`:''}<span class="sc">${p.score.toLocaleString()}</span></div>`).join('')+'</div>';
+  // animated board: start from the scores at the previous board, then from the last place upward add each player's points and let them climb
+  const ps=Object.values(H.players);H.prevScores=H.prevScores||{};
+  const prev=p=>(p.id in H.prevScores)?H.prevScores[p.id]:0;
+  const shown={};ps.forEach(p=>shown[p.id]=prev(p));
+  const order0=ps.slice().sort((a,b)=>shown[b.id]-shown[a.id]);
+  const maxRows=H.settings.teams?6:9,rows=order0.length,rowH=rows>maxRows?Math.max(2.6,4.2*maxRows/rows):4.2;
+  html+=`<div class="aboard" id="aboard" style="margin-top:1rem;height:${rows*rowH}rem">`+order0.map((p,i)=>{const g=p.score-prev(p);
+    return `<div class="brow" id="br_${p.id}" style="top:${i*rowH}rem;height:${rowH-.6}rem;font-size:${rowH<4?1.1:1.5}rem"><span class="rk">${i+1}</span>${esc(p.name)} ${p.streak>=3?`<span class="stk">🛤️ ×${p.streak}</span>`:''}<span class="sc">${shown[p.id].toLocaleString()}</span><span class="gn${g<0?' neg':''}">${g?(g>0?'+':'')+g.toLocaleString():''}</span></div>`;}).join('')+'</div>';
   main(html);
   Object.values(H.players).forEach(p=>{const rank=rankPlayers().indexOf(p)+1;send(p,{t:'state',ph:'wait',msg:'המקום שלך: '+rank,score:p.score});});
   H.sinceBoard=0;
-  ctrl([['השאלה הבאה ▸',()=>next()]]);autoNext(7000,next);
+  const layout=()=>{ps.slice().sort((a,b)=>shown[b.id]-shown[a.id]||order0.indexOf(a)-order0.indexOf(b)).forEach((p,i)=>{const el=$('#br_'+p.id);if(!el)return;el.style.top=(i*rowH)+'rem';el.querySelector('.rk').textContent=i+1;});};
+  const step=Math.max(350,Math.min(900,4800/Math.max(1,rows)));
+  order0.slice().reverse().forEach((p,k)=>setTimeout(()=>{
+    const el=$('#br_'+p.id);if(!el)return;const from=shown[p.id],to=p.score;
+    el.classList.add('hot');const gn=el.querySelector('.gn');if(from!==to)gn.classList.add('on');if(from!==to)sfx(to>from?700:300);
+    const t0=performance.now(),dur=step*.55;
+    const tick=()=>{const f=Math.min(1,(performance.now()-t0)/dur);el.querySelector('.sc').textContent=Math.round(from+(to-from)*f).toLocaleString();if(f<1)requestAnimationFrame(tick);else{shown[p.id]=to;layout();setTimeout(()=>el.classList.remove('hot'),step*.6);}};
+    tick();
+  },400+k*step));
+  ps.forEach(p=>H.prevScores[p.id]=p.score);
+  ctrl([['השאלה הבאה ▸',()=>next()]]);autoNext(Math.max(8000,400+rows*step+2500),next);
 }
 function finish(){
   autoCancel();$('#btn-pause').style.display='none';
