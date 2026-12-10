@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="data.js"></script>
-<script src="bets.js?v=9"></script>
+<script src="data.js?v=10"></script>
+<script src="bets.js?v=10"></script>
 <style>
 :root{--bg1:#0c1a2e;--bg2:#13294a;--gold:#e8c46a;--gold2:#c9a04a;--ink:#f4efe3;--mut:#9fb0c8;
 --c0:#c0392b;--c1:#1f6fb2;--c2:#c79a1e;--c3:#2e8b57;}
@@ -304,7 +304,7 @@ function Relay(subs,onMsg,onUp){
     end(){cl.forEach(c=>{try{c.end(true);}catch(e){}});},
     connected(){return cl.some(c=>c.connected);}};
 }
-const TP='drkhb27/';const APPV=9;
+const TP='drkhb27/';const APPV=10;
 /* ---------- networking ---------- */
 let relay=null;const CONNS={};
 function connFor(key){if(!CONNS[key])CONNS[key]={open:true,key,send:m=>relay&&relay.pub(TP+H.code+'/p/'+key,{d:m})};return CONNS[key];}
