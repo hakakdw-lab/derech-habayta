@@ -61,6 +61,14 @@ button:disabled{opacity:.4}
 .oi{background:rgba(255,255,255,.1);border-radius:14px;padding:1rem 1.4rem;font-size:1.8rem;font-weight:700;display:flex;gap:1rem}
 .oi b{color:var(--gold)}
 video#vid{width:min(96vw,160vh);max-height:86vh;border-radius:14px;background:#000}
+.autobtn{position:fixed;top:1.2vh;left:1.2vw;z-index:20;font-size:1rem;padding:.45em 1em;background:rgba(19,41,74,.85);color:var(--gold);border:2px solid var(--gold);box-shadow:none;display:none}
+#pause-ov{position:fixed;inset:0;z-index:50;background:rgba(8,16,30,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh}
+#pause-ov.on{display:flex}
+#pause-ov .cd{font-size:clamp(8rem,28vw,22rem);font-weight:900;color:var(--gold);font-family:"Frank Ruhl Libre",serif;animation:pop .5s both}
+#autobar{position:fixed;bottom:0;right:0;height:6px;width:0;background:var(--gold);z-index:15;opacity:.75;display:none}
+#vidpick{grid-column:1/-1;display:none;flex-direction:column;gap:.35rem;background:rgba(0,0,0,.18);border-radius:12px;padding:.7rem 1rem;font-size:1.05rem}
+#vidpick label{display:flex;gap:.6rem;align-items:center;cursor:pointer}
+#vidpick input{width:1.3rem;height:1.3rem;accent-color:#e8c46a}
 .narrator{position:fixed;left:2vw;bottom:2vh;width:120px;height:120px;z-index:5;pointer-events:none;opacity:.95}
 .narrator .mouth{transform-origin:60px 86px;transition:transform .08s}
 .compass{width:min(62vh,90vw);height:min(62vh,90vw)}.cdir{transition:opacity .6s}
@@ -115,6 +123,9 @@ video#vid{width:min(96vw,160vh);max-height:86vh;border-radius:14px;background:#0
   </div>
 </section>
 
+<button class="autobtn" id="btn-pause">⏸ עצירה</button>
+<div id="autobar"></div>
+<div id="pause-ov"><div class="big" id="pause-t">⏸ המשחק בהפסקה</div><div class="sub" id="pause-s">לוחצים על "המשך" (או על מקש הרווח) כדי לחזור למשחק</div><button id="btn-resume" style="font-size:1.6rem">▶ המשך</button></div>
 <section id="s-game" class="screen">
   <div class="topbar"><span id="g-progress"></span><span id="g-tag"></span><span id="g-answered"></span></div>
   <div class="qwrap" id="g-main"></div>
@@ -188,15 +199,38 @@ const SETTINGS=[
  {k:'secs',t:'שניות לשאלה',o:[[15,'15'],[20,'20'],[25,'25'],[40,'40']],d:20},
  {k:'diff',t:'רמת קושי',o:[['mix','מעורבת'],['easy','קלה יותר'],['hard','קשה יותר']],d:'mix'},
  {k:'teams',t:'מצב משחק',o:[[0,'כל אחד לעצמו'],[2,'2 קבוצות'],[3,'3 קבוצות'],[4,'4 קבוצות']],d:0},
- {k:'videos',t:'סרטונים',o:[[1,'כן'],[0,'לא']],d:1},
+ {k:'auto',t:'ניהול המשחק',o:[[0,'ידני (המנחה מעביר)'],[1,'אוטומטי (רץ לבד)']],d:0},
+ {k:'videos',t:'סרטונים',o:[['all','כל הסרטונים'],['pick','בחירת סרטונים'],['none','בלי סרטונים']],d:'all'},
  {k:'music',t:'מוזיקה',o:[[1,'כן'],[0,'לא']],d:1},
  {k:'voice',t:'קריין שמקריא את השאלות',o:[[1,'כן'],[0,'לא']],d:0},
 ];
 function buildSettings(){
   const box=$('#setbox');box.innerHTML='';H.settings={};
   SETTINGS.forEach(s=>{H.settings[s.k]=s.d;const lab=document.createElement('div');lab.textContent=s.t;const seg=document.createElement('div');seg.className='seg';
-    s.o.forEach(([v,t])=>{const sp=document.createElement('span');sp.textContent=t;if(v===s.d)sp.classList.add('sel');sp.onclick=()=>{seg.querySelectorAll('span').forEach(x=>x.classList.remove('sel'));sp.classList.add('sel');H.settings[s.k]=v;};seg.appendChild(sp);});
-    box.appendChild(lab);box.appendChild(seg);});
+    s.o.forEach(([v,t])=>{const sp=document.createElement('span');sp.textContent=t;if(v===s.d)sp.classList.add('sel');sp.onclick=()=>{seg.querySelectorAll('span').forEach(x=>x.classList.remove('sel'));sp.classList.add('sel');H.settings[s.k]=v;if(s.k==='videos')renderVidPick();};seg.appendChild(sp);});
+    box.appendChild(lab);box.appendChild(seg);
+    if(s.k==='videos'){const vp=document.createElement('div');vp.id='vidpick';box.appendChild(vp);}});
+  renderVidPick();
+}
+/* video picker – built from the data at runtime, so new videos appear automatically */
+function allVideos(){return D.videos.concat(customData().v);}
+function vidKey(v){return v.file||v.title;}
+function renderVidPick(){
+  const vp=$('#vidpick');if(!vp)return;
+  if(H.settings.videos!=='pick'){vp.style.display='none';return;}
+  const vs=allVideos();
+  if(!H.vidSel){let saved=null;try{saved=JSON.parse(localStorage.getItem('drkhb_vidsel')||'null');}catch(e){}const defs=vs.filter(v=>v.def);H.vidSel=new Set(saved||(defs.length?defs:vs).map(vidKey));}
+  vp.style.display='flex';
+  vp.innerHTML='<div class="small">סמנו את הסרטונים שייכנסו למשחק (אחרי כל סרטון יש 3 שאלות עליו):</div>'+
+    (vs.length?vs.map((v,i)=>`<label><input type="checkbox" data-i="${i}" ${H.vidSel.has(vidKey(v))?'checked':''}>🎬 ${esc(v.title)}</label>`).join(''):'<div class="small">אין סרטונים כרגע</div>');
+  vp.querySelectorAll('input').forEach(cb=>cb.onchange=()=>{const k=vidKey(vs[+cb.dataset.i]);if(cb.checked)H.vidSel.add(k);else H.vidSel.delete(k);
+    localStorage.setItem('drkhb_vidsel',JSON.stringify([...H.vidSel]));});
+}
+function chosenVideos(){
+  const S=H.settings,vs=allVideos();
+  if(S.videos==='none'||S.videos===0)return [];
+  if(S.videos==='pick')return vs.filter(v=>H.vidSel&&H.vidSel.has(vidKey(v)));
+  return vs;
 }
 function customData(){try{return JSON.parse(localStorage.getItem('drkhb_custom')||'{"q":[],"v":[]}');}catch(e){return {q:[],v:[]};}}
 
@@ -208,13 +242,13 @@ function buildSequence(){
   if(S.diff==='easy')pool=pool.filter(q=>q.lvl<=2).concat(shuffle(pool.filter(q=>q.lvl>2)).slice(0,8));
   if(S.diff==='hard')pool=pool.filter(q=>q.lvl>=2);
   const orders=shuffle(allQ.filter(q=>q.type==='order'));
-  const vids=S.videos?D.videos.concat(cd.v):[];
+  const vids=chosenVideos();
   let total=Math.min(S.count,999);
   const nVidQ=vids.length*3, nOrd=Math.min(orders.length,Math.max(1,Math.round(total/20))), nBet=2;
   let nReg=Math.max(4,Math.min(pool.length,total-nVidQ-nOrd-nBet));
   if(S.count===999)nReg=pool.length;
   // keep chronological-ish flow: sort chosen by original number
-  const W=sec=>/ציונ|ההשכלה|המדינה|השואה/.test(sec||'')?1.35:1;
+  const W=sec=>/אמצע הגלות|מדינת ישראל היום/.test(sec||'')?1.4:/ציונ|ההשכלה/.test(sec||'')?0.8:/המדינה|השואה/.test(sec||'')?1.35:1;
   const bySec={};shuffle(pool).forEach(q=>(bySec[q.sec]=bySec[q.sec]||[]).push(q));
   const secs=Object.keys(bySec),wsum=secs.reduce((t,k)=>t+W(k),0);let regs=[];
   secs.forEach(k=>regs.push(...bySec[k].slice(0,Math.round(nReg*W(k)/wsum))));
@@ -229,7 +263,7 @@ function buildSequence(){
   if(betQs[0])insert(0.5,{kind:'bet',q:betQs[0]});
   if(betQs[1])seq.splice(Math.max(0,seq.length-2),0,{kind:'bet',q:betQs[1]});
   // videos at spread positions
-  shuffle(vids).forEach((v,i)=>{
+  vids.forEach((v,i)=>{
     let pos=-1;
     const vq=shuffle(v.qs).slice(0,3);
     const block=[{kind:'video',v}].concat(vq.map(q=>({kind:'q',q:{...q,sec:'שאלה על הסרטון',src:'מתוך הסרטון: '+v.title},vid:true})));
@@ -252,7 +286,7 @@ function Relay(subs,onMsg,onUp){
     end(){cl.forEach(c=>{try{c.end(true);}catch(e){}});},
     connected(){return cl.some(c=>c.connected);}};
 }
-const TP='drkhb27/';const APPV=6;
+const TP='drkhb27/';const APPV=7;
 /* ---------- networking ---------- */
 let relay=null;const CONNS={};
 function connFor(key){if(!CONNS[key])CONNS[key]={open:true,key,send:m=>relay&&relay.pub(TP+H.code+'/p/'+key,{d:m})};return CONNS[key];}
@@ -287,6 +321,7 @@ function onPlayerMsg(c,d){
     renderLobby();syncPlayer(p);return;
   }
   const p=Object.values(H.players).find(x=>x.conn===c);if(!p)return;
+  if(AUTO.paused&&(d.t==='ans'||d.t==='hint'))return;
   if(d.t==='ans'&&H.phase==='answering'&&!(p.id in H.answers)){
     if(H.cur.leaderOnly&&p.id!==H.cur.leaderId)return;
     H.answers[p.id]={a:d.a,t:performance.now()-H.qStart};updateAnswered();
@@ -297,7 +332,7 @@ function onPlayerMsg(c,d){
   if(d.t==='hint'&&H.phase==='answering'&&!H.hintUsed){H.hints.add(p.id);updateAnswered();
     if(H.hints.size>=onlineCount())applyHint();}
   if(d.t==='bet'&&H.phase==='betting'){const v=Math.max(0,Math.min(Math.floor(+d.v||0),Math.max(0,p.score)));H.bets[p.id]=v;send(p,{t:'state',ph:'wait',msg:'ההימור נקלט: '+v});
-    $('#g-answered').textContent='הימרו: '+Object.keys(H.bets).length+'/'+onlineCount();}
+    $('#g-answered').textContent='הימרו: '+Object.keys(H.bets).length+'/'+onlineCount();if(autoOn()&&Object.keys(H.bets).length>=onlineCount())autoNext(2000,H.betGo);}
 }
 function onlineCount(){return Object.values(H.players).filter(p=>p.online).length||1;}
 function syncPlayer(p){
@@ -328,10 +363,67 @@ function narrate(text){
   speechSynthesis.speak(u);
 }
 
+/* ---------- auto mode + pause ---------- */
+const AUTO={t:null,fn:null,due:0,total:0,left:0,paused:false,pausedAt:0,bar:null,music:[],busy:false};
+function autoOn(){return !!(H.settings&&H.settings.auto);}
+function autoCancel(){clearTimeout(AUTO.t);AUTO.t=null;AUTO.fn=null;AUTO.left=0;clearInterval(AUTO.bar);const b=$('#autobar');if(b)b.style.display='none';}
+function autoArm(ms){
+  AUTO.due=Date.now()+ms;
+  AUTO.t=setTimeout(()=>{AUTO.t=null;clearInterval(AUTO.bar);$('#autobar').style.display='none';const f=AUTO.fn;AUTO.fn=null;f&&f();},ms);
+  const b=$('#autobar');b.style.display='block';clearInterval(AUTO.bar);
+  AUTO.bar=setInterval(()=>{b.style.width=(100*Math.min(1,1-(AUTO.due-Date.now())/AUTO.total))+'%';},100);
+}
+function autoNext(ms,fn){
+  if(!autoOn())return;
+  autoCancel();AUTO.fn=fn;AUTO.total=ms;AUTO.left=ms;
+  if(!AUTO.paused)autoArm(ms);
+}
+function countdown(cb,title){
+  const ov=$('#pause-ov');ov.classList.add('on');$('#btn-resume').style.display='none';$('#pause-s').textContent='';
+  $('#pause-t').textContent=title||'חוזרים למשחק';AUTO.busy=true;
+  let n=3;const tick=()=>{if(n===0){ov.classList.remove('on');$('#btn-resume').style.display='';AUTO.busy=false;cb();return;}
+    ov.querySelector('.cd')&&ov.querySelector('.cd').remove();
+    $('#pause-t').insertAdjacentHTML('afterend',`<div class="cd">${n}</div>`);sfx(n===1?880:520);n--;setTimeout(tick,1000);};
+  tick();
+}
+function pauseGame(){
+  if(AUTO.paused||AUTO.busy||H.phase==='end'||!$('#s-game').classList.contains('on'))return;
+  AUTO.paused=true;AUTO.pausedAt=performance.now();
+  if(AUTO.t){clearTimeout(AUTO.t);AUTO.t=null;AUTO.left=Math.max(500,AUTO.due-Date.now());}
+  clearInterval(AUTO.bar);
+  AUTO.music=Object.values(AUD).filter(a=>!a.paused);AUTO.music.forEach(a=>a.pause());
+  const v=$('#vid');AUTO.vid=!!(v&&!v.paused&&!v.ended);if(AUTO.vid)v.pause();
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  $('#pause-ov .cd')&&$('#pause-ov .cd').remove();
+  $('#pause-t').textContent='⏸ המשחק בהפסקה';$('#pause-s').textContent='לוחצים על "המשך" (או על מקש הרווח) כדי לחזור למשחק';
+  $('#pause-ov').classList.add('on');$('#btn-pause').textContent='▶ המשך';
+  bcast({t:'state',ph:'wait',msg:'⏸ הפסקה קצרה... המשחק יחזור עוד מעט'});
+}
+function resumeGame(){
+  if(!AUTO.paused||AUTO.busy)return;
+  $('#pause-s').textContent='';
+  bcast({t:'state',ph:'wait',msg:'מתכוננים... חוזרים למשחק!'});
+  countdown(()=>{
+    AUTO.paused=false;$('#btn-pause').textContent='⏸ עצירה';
+    const gap=performance.now()-AUTO.pausedAt;if(H.phase==='answering')H.qStart+=gap;
+    AUTO.music.forEach(a=>a.play().catch(()=>{}));AUTO.music=[];
+    const v=$('#vid');if(v&&AUTO.vid)v.play().catch(()=>{});
+    Object.values(H.players).forEach(syncPlayer);
+    if(AUTO.fn)autoArm(AUTO.left);
+  });
+}
+function togglePause(){AUTO.paused?resumeGame():pauseGame();}
+document.addEventListener('keydown',e=>{if(!$('#s-game').classList.contains('on'))return;
+  if(e.code==='Space'||e.key==='p'||e.key==='פ'){if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;e.preventDefault();togglePause();}});
+function readMs(t){return Math.max(4000,Math.min(10000,2500+String(t||'').length*75))+(H.settings.voice?1500:0);}
+
 /* ---------- game flow ---------- */
-function ctrl(btns){$('#g-ctrl').innerHTML='';btns.forEach(([t,f,cls])=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=f;$('#g-ctrl').appendChild(b);});}
+function ctrl(btns){autoCancel();$('#g-ctrl').innerHTML='';btns.forEach(([t,f,cls])=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=f;$('#g-ctrl').appendChild(b);});}
 function main(html){$('#g-main').innerHTML=html;}
-function startGame(){buildSequence();H.idx=-1;show('#s-game');next();}
+function startGame(){buildSequence();H.idx=-1;H.sinceBoard=0;show('#s-game');
+  $('#btn-pause').style.display='block';$('#btn-pause').onclick=togglePause;$('#btn-resume').onclick=resumeGame;
+  if(autoOn()){main('<div class="big">יוצאים לדרך!</div>');bcast({t:'state',ph:'wait',msg:'המשחק מתחיל! תסתכלו על המסך'});countdown(()=>next(),'המשחק מתחיל');}
+  else next();}
 function progress(){const qn=H.seq.slice(0,H.idx+1).filter(i=>i.kind!=='video').length;const tot=H.seq.filter(i=>i.kind!=='video').length;$('#g-progress').textContent=`שאלה ${qn} מתוך ${tot}`;}
 async function next(){
   music(null);speechSynthesis&&speechSynthesis.cancel();$('#narrator').style.display='none';
@@ -370,17 +462,18 @@ function compassIntro(it){
   const di=Math.floor(Math.random()*4);
   setTimeout(()=>{$('#needle').style.transform='rotate('+(1440+di*90)+'deg)';},50);
   setTimeout(()=>{const d=DIRS[di];document.querySelectorAll('.cdir').forEach((e,i)=>e.style.opacity=i===di?1:.3);
-    $('#cmsg').innerHTML=`<div class="sub">המצפן מצביע ${d.dir} – ל${d.n}!</div><span class="big">⭐ שאלת כוכב – ניקוד כפול! ⭐</span>`;sfx(880);ctrl([['לשאלה ▸',()=>showQuestion(it)]]);},3500);
+    $('#cmsg').innerHTML=`<div class="sub">המצפן מצביע ${d.dir} – ל${d.n}!</div><span class="big">⭐ שאלת כוכב – ניקוד כפול! ⭐</span>`;sfx(880);ctrl([['לשאלה ▸',()=>showQuestion(it)]]);autoNext(3000,()=>showQuestion(it));},3500);
 }
 function showVideo(v){
   $('#g-tag').innerHTML='<span class="badge">🎬 סרטון</span>';
   main(`<div class="big">${esc(v.title)}</div><div class="sub">צפו היטב, אחרי הסרטון יגיעו שאלות עליו</div>`);
   bcast({t:'state',ph:'wait',msg:'🎬 תסתכלו על המסך – סרטון!'});
-  ctrl([['הפעלת הסרטון ▸',()=>{
+  const play=()=>{
     main(`<video id="vid" src="${esc(v.file)}" controls autoplay playsinline></video>`);
-    const el=$('#vid');el.onended=()=>next();el.play().catch(()=>{});
+    const el=$('#vid');el.onended=()=>{if(!AUTO.paused)next();};el.onerror=()=>autoNext(2000,next);el.play().catch(()=>{});
     ctrl([['דילוג לשאלות ▸',()=>{el.pause();next();},'ghost']]);
-  }]]);
+  };
+  ctrl([['הפעלת הסרטון ▸',play]]);autoNext(4000,play);
 }
 function betIntro(q){
   $('#g-tag').innerHTML='<span class="badge">🎲 שאלת הימור</span>';music('bet');
@@ -388,7 +481,8 @@ function betIntro(q){
   <div class="sub">כל אחד מהמר בטלפון על חלק מהנקודות שלו, ואפשר גם על הכול.<br>תשובה נכונה: מקבלים את סכום ההימור. טעות: מפסידים אותו.</div>`);
   H.phase='betting';H.bets={};Object.values(H.players).forEach(syncPlayer);
   $('#g-answered').textContent='הימרו: 0/'+onlineCount();
-  ctrl([['סגירת ההימורים ולשאלה ▸',()=>{showQuestion({kind:'q',q,bet:true});}]]);
+  H.betGo=()=>{showQuestion({kind:'q',q,bet:true});};
+  ctrl([['סגירת ההימורים ולשאלה ▸',H.betGo]]);autoNext(25000,H.betGo);
 }
 function leaderIntro(lead,second){
   const q=H.leaderPool.shift();const gap=lead.score-second.score;
@@ -396,7 +490,8 @@ function leaderIntro(lead,second){
   main(`<div class="big">מבחן למוביל!</div><div class="qtext">${esc(lead.name)} מוביל/ה בפער של ${gap.toLocaleString()} נקודות</div>
   <div class="sub">רק ${esc(lead.name)} עונה עכשיו.<br>תשובה נכונה: שום דבר לא יורד. טעות: מפסידים חצי מהפער (${Math.floor(gap/2).toLocaleString()}).</div>`);
   bcast({t:'state',ph:'wait',msg:'מבחן למוביל – '+lead.name+' עונה'});
-  ctrl([['לשאלה ▸',()=>showQuestion({kind:'q',q,leader:true,leaderId:lead.id,gap})]]);
+  const go=()=>showQuestion({kind:'q',q,leader:true,leaderId:lead.id,gap});
+  ctrl([['לשאלה ▸',go]]);autoNext(9000,go);
 }
 function showQuestion(it){
   const q=it.q;H.answers={};H.hints=new Set();H.hintUsed=false;
@@ -411,7 +506,7 @@ function showQuestion(it){
   main(`<div class="qtext">${esc(q.q)}</div>`);
   bcast({t:'state',ph:'wait',msg:'קראו את השאלה במסך...'});
   narrate(q.q);
-  ctrl([[isOrder?'הצגת הפריטים ▸':'הצגת התשובות ▸',()=>revealAnswers()]]);
+  ctrl([[isOrder?'הצגת הפריטים ▸':'הצגת התשובות ▸',()=>revealAnswers()]]);autoNext(readMs(q.q),revealAnswers);
 }
 function revealAnswers(){
   const c=H.cur,secs=c.type==='order'?Math.max(H.settings.secs,30):H.settings.secs;
@@ -424,7 +519,7 @@ function revealAnswers(){
   Object.values(H.players).forEach(syncPlayer);
   updateAnswered();
   let left=secs;clearInterval(H.timerId);
-  H.timerId=setInterval(()=>{left--;const t=$('#timer');if(!t)return clearInterval(H.timerId);t.textContent=left;if(left<=5)t.classList.add('low');if(left<=0)endQuestion();},1000);
+  H.timerId=setInterval(()=>{if(AUTO.paused)return;left--;const t=$('#timer');if(!t)return clearInterval(H.timerId);t.textContent=left;if(left<=5)t.classList.add('low');if(left<=0)endQuestion();},1000);
   ctrl([['סיום השאלה ◼',()=>endQuestion(),'ghost']]);
 }
 function updateAnswered(){
@@ -470,6 +565,13 @@ function endQuestion(){
   if(c.q.src)extra+=`<div class="src">מקור: ${esc(c.q.src)}</div>`;
   $('#g-main').insertAdjacentHTML('beforeend',extra);
   ctrl([['טבלת הניקוד ▸',()=>scoreboard(res)]]);
+  if(autoOn()){
+    H.sinceBoard=(H.sinceBoard||0)+1;
+    const nx=H.seq[H.idx+1];
+    const must=it.bet||c.leaderOnly||H.sinceBoard>=2||!nx||nx.kind==='video';
+    const board=must||Math.random()<0.5;
+    autoNext(c.q.src?7500:6000,board?()=>scoreboard(res):()=>next());
+  }
 }
 function scoreboard(res){
   $('#g-tag').textContent='';$('#g-answered').textContent='';
@@ -482,9 +584,11 @@ function scoreboard(res){
   html+='<div class="board" style="margin-top:1rem">'+r.map((p,i)=>`<div class="brow" style="animation-delay:${i*.08}s"><span class="rk">${i+1}</span>${esc(p.name)} ${p.streak>=3?`<span class="stk">🛤️ הדרך הביתה ×${p.streak}</span>`:''}${res&&res[p.id]&&res[p.id].gain?`<span class="small" style="direction:ltr">${res[p.id].gain>0?'+':''}${res[p.id].gain}</span>`:''}<span class="sc">${p.score.toLocaleString()}</span></div>`).join('')+'</div>';
   main(html);
   Object.values(H.players).forEach(p=>{const rank=rankPlayers().indexOf(p)+1;send(p,{t:'state',ph:'wait',msg:'המקום שלך: '+rank,score:p.score});});
-  ctrl([['השאלה הבאה ▸',()=>next()]]);
+  H.sinceBoard=0;
+  ctrl([['השאלה הבאה ▸',()=>next()]]);autoNext(7000,next);
 }
 function finish(){
+  autoCancel();$('#btn-pause').style.display='none';
   music(null);H.phase='end';$('#g-tag').textContent='';$('#g-progress').textContent='';
   const r=rankPlayers();const w=r[0];
   let teamWin='';
