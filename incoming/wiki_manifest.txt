@@ -1,0 +1,55 @@
+w_arch_0.png	File:Arch of Titus Menorah.png
+w_arch_1.jpg	File:Arch of Titus Menorah 22.jpg
+w_arch_2.jpg	File:Carrying off the Menorah from the Temple in Jerusalem depicted on a frieze on the Arch of Titus in the Forum Romanum.JPG
+w_capta_0.jpg	File:Iudaea capta reverse of Vespasian sestertius.jpg
+w_capta_1.jpg	File:Sestertius - Vespasiano - Iudaea Capta-RIC 0424.jpg
+w_capta_2.jpg	File:Sestertius - Vespasiano (obverse).jpg
+w_shekel1_0.jpg	File:Silver shekel - First Jewish Revolt, 2nd year.jpg
+w_shekel1_1.png	File:C+B-Shekel-FigD-HasmonaeanShekel.PNG
+w_bkcoin_0.jpg	File:Barkokhba-silver-tetradrachm.jpg
+w_bkcoin2_0.jpg	File:Bar Kokhba Coin.jpg
+w_bkcoin2_1.png	File:C+B-Music-Fig13-JewishCoinsWithCitterns.PNG
+w_cavelet_0.jpg	File:Cave of Letters (2).jpg
+w_cavelet_1.jpg	File:Basket. Cave of Letters, Nahal Hever. Israel Museum, Jerusalem.JPG
+w_cavelet_2.jpg	File:Copper jars. Cave of Letters, Nahal Hever. Israel Museum, Jerusalem.JPG
+w_hiding_0.jpg	File:Bar Kokhba hiding complex.jpg
+w_hiding_1.jpg	File:Hurvat Burgin IMG 2374.JPG
+w_hiding_2.jpg	File:Hurvat Burgin IMG 2373.JPG
+w_yadin_0.jpg	File:Members of Israeli Delegation to Armistice talks in Rhodes, January 1949.jpg
+w_yadin_1.jpg	File:Yigael Yadin, Chief of General Staff.jpg
+w_yadin_2.jpg	File:Yigael Yadin and Zalman Shazar at Massada 1964.jpg
+w_benzvi_0.jpg	File:Yitzhak Ben Zvi, de tweede president van Israel van 1952 tot 1963 in zijn woning, Bestanddeelnr 255-4229.jpg
+w_benzvi_1.jpg	File:Ben-Zvi and first Ceylonese ambassador.jpg
+w_benzvi_2.jpg	File:David Ben-Gurion 1912-5.1 V01-1.1A.jpg
+w_masada_0.jpg	File:Israel-2013-Aerial 21-Masada.jpg
+w_masada_1.jpg	File:Israel Aerial Ropeway Masada BW 1.jpg
+w_masada_2.jpg	File:Aerial view of Masada (Israel) 02.jpg
+w_kotel_0.jpg	File:Western Wall at night (20063).jpg
+w_kotel_1.jpg	File:Western Wall at night (20081).jpg
+w_kotel_2.jpg	File:Jerusalem. Western Wall (Jewish women praying).jpg
+w_alhambra_0.jpg	File:Alhambra Decree.jpg
+w_alhambra_1.jpg	File:Expulsión de los judíos.jpg
+w_alhambra_2.png	File:Péninsule ibérique en 1516.png
+w_abravanel_0.jpg	File:Abravanel.JPG
+w_abravanel_1.jpg	File:Reid Abrabanel.jpg
+w_abravanel_2.jpg	File:Abravanel Perush ‘al Nevi’im ahronim.jpg
+w_karo_0.jpg	File:Postcard portrait of Joseph Karo by Meir Kunstadt, early 1900s.jpg
+w_karo_1.jpg	File:Rabbi Joseph Karo's home in Safed.JPG
+w_shulchan_0.jpg	File:Shulchan Aruch ba’al HaTanya Orech Haim.jpg
+w_shulchan_1.jpg	File:Shulchan Aruch Yoreh Deah 1806.jpg
+w_shulchan_2.jpg	File:Shulchan Aruch Yoreh Deah 1806 b.jpg
+w_bayezid_0.jpg	File:Portrait of Bayezid II from a 16th century Ottoman miniature.jpg
+w_bayezid_1.jpg	File:Bayezid II portrait, by Giovio Paolo, 1483-1552, published 1575.jpg
+w_bayezid_2.jpg	File:Bayezid II in a contemporary Ottoman depiction, dated circa 1495 (left). Shāhnāma-i Malik-i Āhī, TSMK, H. 1123. Bayezid II portrait, by Giovio Paolo, 1483-1552, published 1575 (right).jpg
+w_safed_0.jpg	File:Safed Old City banner2.jpg
+w_safed_1.jpg	File:Safed Old City banner4.jpg
+w_safed_2.jpg	File:Safed Old City banner6.jpg
+w_granada_0.jpg	File:Pavillon Cour des Lions Alhambra Granada Spain.jpg
+w_granada_1.jpg	File:Alhambra in the evening.jpg
+w_granada_2.jpg	File:Stucco ceiling, Patio de los Leones, Alhambra, Granada, Spain, crop.jpg
+w_toledo_0.jpg	File:Sign-Santa-Maria-la-Blanca-synagogue-Toledo.jpg
+w_toledo_1.jpg	File:Synagogue of Santa Maria la Blanca, 12th century, Toledo (7) (29414491481).jpg
+w_toledo_2.jpg	File:Synagogue of Santa Maria la Blanca, 12th century, Toledo (8) (29205831420).jpg
+w_tower_0.jpg	File:Old City Walls and Tower of David in Jerusalem (2019) 03.jpg
+w_tower_1.jpg	File:Old City Walls and Tower of David in Jerusalem (2019) 01.jpg
+w_tower_2.jpg	File:Old City Walls and Tower of David in Jerusalem (2019) 02.jpg
