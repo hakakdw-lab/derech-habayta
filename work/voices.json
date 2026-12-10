@@ -1,0 +1,12 @@
+{
+ "revolt2": {
+  "voice": "he-IL-AvriNeural",
+  "pitch": "-20Hz",
+  "rate": "-10%"
+ },
+ "bk2": {
+  "voice": "en-US-AndrewMultilingualNeural",
+  "pitch": "+0Hz",
+  "rate": "-4%"
+ }
+}
